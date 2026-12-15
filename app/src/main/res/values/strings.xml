@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Cami Defteri</string>
+
+    <!-- Navigation -->
+    <string name="nav_map">Map</string>
+    <string name="nav_collection">Collection</string>
+    <string name="nav_achievements">Achievements</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Status -->
+    <string name="status_none">Not visited yet</string>
+    <string name="status_visited">Visited</string>
+    <string name="status_prayed">Prayed here</string>
+    <string name="unverified">unverified</string>
+
+    <!-- Map -->
+    <string name="map_progress">%1$d / %2$d mosques</string>
+    <string name="map_my_location">My location</string>
+    <string name="map_open_details">Open</string>
+    <string name="map_filter_all">All</string>
+    <string name="map_filter_unvisited">Not visited</string>
+    <string name="map_filter_visited">Collected</string>
+    <string name="location_permission_needed">Location permission is needed to check in at mosques.</string>
+    <string name="grant">Grant</string>
+
+    <!-- Sync -->
+    <string name="sync_running">Downloading Istanbul mosques from OpenStreetMap…</string>
+    <string name="sync_done">%1$d mosques loaded.</string>
+    <string name="sync_failed">Couldn\'t download mosque data: %1$s</string>
+    <string name="sync_retry">Retry</string>
+
+    <!-- Detail -->
+    <string name="detail_district">District</string>
+    <string name="detail_year">Built</string>
+    <string name="detail_architect">Architect</string>
+    <string name="detail_tag_famous">Famous</string>
+    <string name="detail_tag_sinan">Mimar Sinan</string>
+    <string name="detail_tag_selatin">Imperial (Selatin)</string>
+    <string name="detail_checkin_visit">I\'m visiting</string>
+    <string name="detail_checkin_prayer">I prayed here</string>
+    <string name="detail_add_past">Add a past visit</string>
+    <string name="detail_directions">Directions</string>
+    <string name="detail_prayer_times">Today\'s prayer times</string>
+    <string name="detail_history">Your check-ins</string>
+    <string name="detail_no_history">No check-ins yet. Come by and collect it!</string>
+    <string name="detail_unnamed">Unnamed mosque</string>
+    <string name="checking_location">Checking your location…</string>
+    <string name="checkin_success_visit">Visit recorded. Mosque collected!</string>
+    <string name="checkin_success_prayer">Prayer recorded (%1$s). May Allah accept it.</string>
+    <string name="checkin_too_far">You\'re %1$d m away. Get within %2$d m of the mosque to check in.</string>
+    <string name="checkin_no_location">Couldn\'t get your location. Is GPS on?</string>
+    <string name="checkin_no_permission">Location permission is required for a verified check-in.</string>
+    <string name="past_visit_title">Add a past visit?</string>
+    <string name="past_visit_body">Past visits fill your collection but are marked unverified and don\'t count toward achievements.</string>
+    <string name="add">Add</string>
+    <string name="cancel">Cancel</string>
+    <string name="ok">OK</string>
+    <string name="past_visit_added">Past visit added.</string>
+    <string name="achievement_unlocked">🏆 Achievement unlocked: %1$s</string>
+
+    <!-- Prayers -->
+    <string name="prayer_fajr">Fajr</string>
+    <string name="prayer_sunrise">Sunrise</string>
+    <string name="prayer_dhuhr">Dhuhr</string>
+    <string name="prayer_friday">Friday prayer</string>
+    <string name="prayer_asr">Asr</string>
+    <string name="prayer_maghrib">Maghrib</string>
+    <string name="prayer_isha">Isha</string>
+    <string name="prayer_nafl">Voluntary prayer</string>
+
+    <!-- Collection -->
+    <string name="collection_total">Istanbul collection</string>
+    <string name="collection_special">Special collections</string>
+    <string name="collection_districts">Districts</string>
+    <string name="collection_famous">Famous mosques</string>
+    <string name="collection_sinan">Mimar Sinan\'s works</string>
+    <string name="collection_selatin">Imperial mosques</string>
+    <string name="collection_empty">No mosques here yet. Load the data from Settings.</string>
+    <string name="progress_fraction">%1$d / %2$d</string>
+    <string name="europe">Europe</string>
+    <string name="asia">Asia</string>
+
+    <!-- Achievements -->
+    <string name="achievements_summary">%1$d of %2$d unlocked</string>
+    <string name="achievement_district_title">%1$s Complete</string>
+    <string name="achievement_district_desc">Collect every mosque in %1$s.</string>
+    <string name="unlocked_on">Unlocked %1$s</string>
+
+    <!-- Settings -->
+    <string name="settings_language">Language</string>
+    <string name="settings_language_system">System default</string>
+    <string name="settings_data">Mosque data</string>
+    <string name="settings_data_summary">%1$d mosques · last update: %2$s</string>
+    <string name="settings_never">never</string>
+    <string name="settings_update_data">Update from OpenStreetMap</string>
+    <string name="settings_about">About</string>
+    <string name="settings_about_body">Cami Defteri is your personal collection of Istanbul\'s mosques. Visit, pray, collect and unlock achievements.</string>
+    <string name="settings_attribution">Mosque data and map © OpenStreetMap contributors (ODbL). Map tiles: OpenFreeMap. Prayer times are calculated on the device and may differ slightly from Diyanet\'s.</string>
+    <string name="settings_version">Version %1$s</string>
+
+    <!-- Find / nearby -->
+    <string name="nearby_title">Find mosques</string>
+    <string name="search_hint">Search by name or district</string>
+    <string name="only_unvisited">Only not visited</string>
+    <string name="distance_m">%1$d m</string>
+    <string name="distance_km">%1$.1f km</string>
+    <string name="location_unknown">Location unknown, so results are sorted by name.</string>
+    <string name="no_results">No mosques found.</string>
+
+    <!-- Manual check-ins -->
+    <string name="manual_title">Check in manually?</string>
+    <string name="manual_body_far">You\'re %1$d m from this mosque, so GPS can\'t confirm the visit.</string>
+    <string name="manual_body_nolocation">Your location couldn\'t be confirmed.</string>
+    <string name="manual_body_rule">A manual check-in fills your collection but doesn\'t count toward achievements.</string>
+    <string name="manual_confirm">Check in manually</string>
+    <string name="checkin_manual_done">Manual check-in recorded.</string>
+    <string name="manual_label">manual</string>
+    <string name="choose_date">Choose date</string>
+    <string name="delete_checkin_title">Delete this check-in?</string>
+    <string name="delete_checkin_body">Achievements you already unlocked stay unlocked.</string>
+    <string name="delete">Delete</string>
+    <string name="checkin_deleted">Check-in deleted.</string>
+
+    <!-- Notes & photos -->
+    <string name="notes_title">My notes</string>
+    <string name="notes_hint">Write something about this mosque…</string>
+    <string name="save">Save</string>
+    <string name="saved">Saved</string>
+    <string name="photos_title">My photos</string>
+    <string name="photo_take">Take photo</string>
+    <string name="photo_pick">From gallery</string>
+    <string name="photo_delete_title">Delete this photo?</string>
+    <string name="photo_failed">Couldn\'t add the photo.</string>
+
+    <!-- Backup -->
+    <string name="backup_title">Backup</string>
+    <string name="backup_body">Your data is stored only on this phone. Export a backup file and keep it somewhere safe. It holds your check-ins, notes and achievements. Photos are not included.</string>
+    <string name="backup_export">Export backup</string>
+    <string name="backup_import">Import backup</string>
+    <string name="backup_exported">Backup saved.</string>
+    <string name="backup_imported">Backup imported: %1$d new check-ins.</string>
+    <string name="backup_failed">Backup failed: %1$s</string>
+</resources>

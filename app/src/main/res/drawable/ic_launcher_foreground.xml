@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Simple mosque silhouette: dome, two minarets and a crescent finial -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- base -->
+    <path android:fillColor="#FBF8F1" android:pathData="M30,72h48v4h-48z" />
+    <!-- dome + body -->
+    <path android:fillColor="#FBF8F1"
+        android:pathData="M38,72L70,72L70,62C70,52 63,45 54,43C45,45 38,52 38,62Z" />
+    <!-- door -->
+    <path android:fillColor="#0F5C55"
+        android:pathData="M51,72L57,72L57,66C57,64.3 55.7,63 54,63C52.3,63 51,64.3 51,66Z" />
+    <!-- finial -->
+    <path android:fillColor="#C9A227" android:pathData="M53.2,36h1.6v7h-1.6z" />
+    <path android:fillColor="#C9A227"
+        android:pathData="M54,30.5A3,3 0,1 0,57,33.5A2.3,2.3 0,1 1,54,30.5Z" />
+    <!-- left minaret -->
+    <path android:fillColor="#FBF8F1" android:pathData="M31,44h4v28h-4z" />
+    <path android:fillColor="#FBF8F1" android:pathData="M31,44L33,33L35,44Z" />
+    <path android:fillColor="#FBF8F1" android:pathData="M30,52h6v2h-6z" />
+    <!-- right minaret -->
+    <path android:fillColor="#FBF8F1" android:pathData="M73,44h4v28h-4z" />
+    <path android:fillColor="#FBF8F1" android:pathData="M73,44L75,33L77,44Z" />
+    <path android:fillColor="#FBF8F1" android:pathData="M72,52h6v2h-6z" />
+</vector>

@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_map">Harita</string>
+    <string name="nav_collection">Koleksiyon</string>
+    <string name="nav_achievements">Başarımlar</string>
+    <string name="nav_settings">Ayarlar</string>
+
+    <string name="status_none">Henüz ziyaret edilmedi</string>
+    <string name="status_visited">Ziyaret edildi</string>
+    <string name="status_prayed">Namaz kılındı</string>
+    <string name="unverified">doğrulanmadı</string>
+
+    <string name="map_progress">%1$d / %2$d cami</string>
+    <string name="map_my_location">Konumum</string>
+    <string name="map_open_details">Aç</string>
+    <string name="map_filter_all">Tümü</string>
+    <string name="map_filter_unvisited">Gidilmedi</string>
+    <string name="map_filter_visited">Toplandı</string>
+    <string name="location_permission_needed">Camilerde giriş yapabilmek için konum izni gerekiyor.</string>
+    <string name="grant">İzin ver</string>
+
+    <string name="sync_running">İstanbul camileri OpenStreetMap\'ten indiriliyor…</string>
+    <string name="sync_done">%1$d cami yüklendi.</string>
+    <string name="sync_failed">Cami verisi indirilemedi: %1$s</string>
+    <string name="sync_retry">Tekrar dene</string>
+
+    <string name="detail_district">İlçe</string>
+    <string name="detail_year">Yapım</string>
+    <string name="detail_architect">Mimar</string>
+    <string name="detail_tag_famous">Meşhur</string>
+    <string name="detail_tag_sinan">Mimar Sinan</string>
+    <string name="detail_tag_selatin">Selâtin</string>
+    <string name="detail_checkin_visit">Ziyaret ediyorum</string>
+    <string name="detail_checkin_prayer">Namaz kıldım</string>
+    <string name="detail_add_past">Geçmiş ziyaret ekle</string>
+    <string name="detail_directions">Yol tarifi</string>
+    <string name="detail_prayer_times">Bugünün namaz vakitleri</string>
+    <string name="detail_history">Girişlerin</string>
+    <string name="detail_no_history">Henüz giriş yok. Uğra ve koleksiyonuna ekle!</string>
+    <string name="detail_unnamed">İsimsiz cami</string>
+    <string name="checking_location">Konumun kontrol ediliyor…</string>
+    <string name="checkin_success_visit">Ziyaret kaydedildi. Cami koleksiyonuna eklendi!</string>
+    <string name="checkin_success_prayer">Namaz kaydedildi (%1$s). Allah kabul etsin.</string>
+    <string name="checkin_too_far">Camiye %1$d m uzaktasın. Giriş için %2$d m yakınına gelmelisin.</string>
+    <string name="checkin_no_location">Konum alınamadı. GPS açık mı?</string>
+    <string name="checkin_no_permission">Doğrulanmış giriş için konum izni gerekli.</string>
+    <string name="past_visit_title">Geçmiş ziyaret eklensin mi?</string>
+    <string name="past_visit_body">Geçmiş ziyaretler koleksiyonuna eklenir ama doğrulanmamış sayılır ve başarımlara katılmaz.</string>
+    <string name="add">Ekle</string>
+    <string name="cancel">İptal</string>
+    <string name="ok">Tamam</string>
+    <string name="past_visit_added">Geçmiş ziyaret eklendi.</string>
+    <string name="achievement_unlocked">🏆 Başarım kazanıldı: %1$s</string>
+
+    <string name="prayer_fajr">Sabah</string>
+    <string name="prayer_sunrise">Güneş</string>
+    <string name="prayer_dhuhr">Öğle</string>
+    <string name="prayer_friday">Cuma namazı</string>
+    <string name="prayer_asr">İkindi</string>
+    <string name="prayer_maghrib">Akşam</string>
+    <string name="prayer_isha">Yatsı</string>
+    <string name="prayer_nafl">Nafile namaz</string>
+
+    <string name="collection_total">İstanbul koleksiyonu</string>
+    <string name="collection_special">Özel koleksiyonlar</string>
+    <string name="collection_districts">İlçeler</string>
+    <string name="collection_famous">Meşhur camiler</string>
+    <string name="collection_sinan">Mimar Sinan eserleri</string>
+    <string name="collection_selatin">Selâtin camileri</string>
+    <string name="collection_empty">Burada henüz cami yok. Veriyi Ayarlar\'dan yükleyebilirsin.</string>
+    <string name="progress_fraction">%1$d / %2$d</string>
+    <string name="europe">Avrupa</string>
+    <string name="asia">Asya</string>
+
+    <string name="achievements_summary">%2$d başarımdan %1$d tanesi kazanıldı</string>
+    <string name="achievement_district_title">%1$s Tamam</string>
+    <string name="achievement_district_desc">%1$s ilçesindeki tüm camileri topla.</string>
+    <string name="unlocked_on">Kazanıldı: %1$s</string>
+
+    <string name="settings_language">Dil</string>
+    <string name="settings_language_system">Sistem varsayılanı</string>
+    <string name="settings_data">Cami verisi</string>
+    <string name="settings_data_summary">%1$d cami · son güncelleme: %2$s</string>
+    <string name="settings_never">hiç</string>
+    <string name="settings_update_data">OpenStreetMap\'ten güncelle</string>
+    <string name="settings_about">Hakkında</string>
+    <string name="settings_about_body">Cami Defteri, İstanbul camilerinden oluşan kişisel koleksiyonundur. Ziyaret et, namaz kıl, topla ve başarımların kilidini aç.</string>
+    <string name="settings_attribution">Cami verisi ve harita © OpenStreetMap katkıcıları (ODbL). Harita karoları: OpenFreeMap. Namaz vakitleri cihazda hesaplanır, Diyanet\'in vakitlerinden biraz farklı olabilir.</string>
+    <string name="settings_version">Sürüm %1$s</string>
+
+    <string name="nearby_title">Cami bul</string>
+    <string name="search_hint">İsim veya ilçe ara</string>
+    <string name="only_unvisited">Sadece gidilmeyenler</string>
+    <string name="distance_m">%1$d m</string>
+    <string name="distance_km">%1$.1f km</string>
+    <string name="location_unknown">Konum bilinmiyor, sonuçlar isme göre sıralandı.</string>
+    <string name="no_results">Cami bulunamadı.</string>
+
+    <string name="manual_title">Manuel giriş yapılsın mı?</string>
+    <string name="manual_body_far">Bu camiye %1$d m uzaktasın, GPS ziyareti doğrulayamıyor.</string>
+    <string name="manual_body_nolocation">Konumun doğrulanamadı.</string>
+    <string name="manual_body_rule">Manuel giriş koleksiyonuna eklenir ama başarımlara sayılmaz.</string>
+    <string name="manual_confirm">Manuel giriş yap</string>
+    <string name="checkin_manual_done">Manuel giriş kaydedildi.</string>
+    <string name="manual_label">manuel</string>
+    <string name="choose_date">Tarih seç</string>
+    <string name="delete_checkin_title">Bu giriş silinsin mi?</string>
+    <string name="delete_checkin_body">Kazandığın başarımlar kaybolmaz.</string>
+    <string name="delete">Sil</string>
+    <string name="checkin_deleted">Giriş silindi.</string>
+
+    <string name="notes_title">Notlarım</string>
+    <string name="notes_hint">Bu cami hakkında bir şeyler yaz…</string>
+    <string name="save">Kaydet</string>
+    <string name="saved">Kaydedildi</string>
+    <string name="photos_title">Fotoğraflarım</string>
+    <string name="photo_take">Fotoğraf çek</string>
+    <string name="photo_pick">Galeriden</string>
+    <string name="photo_delete_title">Bu fotoğraf silinsin mi?</string>
+    <string name="photo_failed">Fotoğraf eklenemedi.</string>
+
+    <string name="backup_title">Yedekleme</string>
+    <string name="backup_body">Verilerin yalnızca bu telefonda saklanıyor. Bir yedek dosyası dışa aktar ve güvenli bir yerde sakla. Dosyada girişlerin, notların ve başarımların var. Fotoğraflar dahil değil.</string>
+    <string name="backup_export">Yedeği dışa aktar</string>
+    <string name="backup_import">Yedeği içe aktar</string>
+    <string name="backup_exported">Yedek kaydedildi.</string>
+    <string name="backup_imported">Yedek içe aktarıldı: %1$d yeni giriş.</string>
+    <string name="backup_failed">Yedekleme başarısız: %1$s</string>
+</resources>
