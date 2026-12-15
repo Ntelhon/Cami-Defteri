@@ -4,7 +4,7 @@ Collect the mosques of Istanbul. Every mosque is a pin on the map. Check in when
 visit or pray there, complete districts, and unlock achievements.
 The app is available in Turkish and English.
 
-## Features (v0.3)
+## Features (v0.4)
 
 - **Map** of Istanbul mosques. Uses free OpenStreetMap data with OpenFreeMap vector tiles, so no API key is needed.
   - Pins are clustered, and their colour shows status: grey = not visited, green = visited, gold = prayed. Famous mosques have larger pins.
@@ -35,7 +35,10 @@ The app is available in Turkish and English.
 
 On first launch the app loads in two stages:
 1. **Nearby first**: the mosques within 3 km of you. This takes seconds, and the map centres on you.
-2. **All of Istanbul in the background**: every named mosque in the province, grouped by district. This runs as a WorkManager job, so it continues if the app is closed, waits for a connection, and retries when the servers are busy.
+2. **All of Istanbul in the background, one district at a time** (nearest first). Each district is a small query that busy servers rarely refuse, and it appears on the map as soon as it's done ("12/39 districts").
+   - Before each query the app asks the server's `/api/status` when its next query slot opens, and waits for it.
+   - This runs as a WorkManager job, so it continues if the app is closed, waits for a connection, and retries with backoff.
+   - A retry resumes from the next district instead of starting over. While retries remain, the app shows a calm "retrying automatically" note instead of an error.
 
 The data comes from the OpenStreetMap Overpass API. It merges them with the curated list in
 `app/src/main/assets/seed_mosques.json`, which holds the **Meşhur 50**: the 50 best-known mosques, with history. Curated mosques keep stable ids, so refreshing the data never breaks your

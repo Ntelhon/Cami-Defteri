@@ -345,10 +345,27 @@ private fun SyncBanner(state: SyncState, mosqueCount: Int, onRetry: () -> Unit, 
                 CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    if (state.phase == SyncPhase.NEARBY) stringResource(R.string.sync_nearby)
-                    else stringResource(R.string.sync_full, mosqueCount),
+                    when {
+                        state.phase == SyncPhase.NEARBY -> stringResource(R.string.sync_nearby)
+                        state.total > 0 -> stringResource(R.string.sync_full_progress, state.done, state.total)
+                        else -> stringResource(R.string.sync_full, mosqueCount)
+                    },
                     style = MaterialTheme.typography.bodySmall,
                 )
+            }
+        }
+        // Calm info, not an error: the background job tries again by itself.
+        is SyncState.Retrying -> Card {
+            Row(Modifier.padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("⏳", style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    if (state.total > 0) stringResource(R.string.sync_retrying, state.done, state.total)
+                    else stringResource(R.string.sync_retrying_plain),
+                    Modifier.weight(1f).padding(vertical = 8.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, null) }
             }
         }
         is SyncState.Done -> {

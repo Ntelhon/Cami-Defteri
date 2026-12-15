@@ -138,4 +138,8 @@
     <string name="goal_all">Tüm İstanbul</string>
     <string name="sync_nearby">Çevrendeki camiler yükleniyor…</string>
     <string name="sync_full">Tüm İstanbul camileri arka planda yükleniyor (%1$d hazır)…</string>
+
+    <string name="sync_full_progress">Tüm İstanbul yükleniyor: %1$d/%2$d ilçe…</string>
+    <string name="sync_retrying">Sunucular meşgul, otomatik tekrar denenecek (%1$d/%2$d ilçe hazır)…</string>
+    <string name="sync_retrying_plain">Sunucular meşgul, otomatik tekrar denenecek…</string>
 </resources>

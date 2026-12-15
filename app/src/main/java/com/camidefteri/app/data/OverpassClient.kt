@@ -31,41 +31,58 @@ enum class OverpassFailure { NETWORK, BUSY, SERVER }
 class OverpassException(val kind: OverpassFailure, message: String) : IOException(message)
 
 /**
- * Downloads every named mosque in Istanbul province from the OpenStreetMap Overpass API,
- * grouped by district (admin_level=6).
+ * Downloads named mosques in Istanbul from the OpenStreetMap Overpass API: around a
+ * point (fast first load) or one district (admin_level=6) at a time.
  *
  * Public Overpass servers are often busy or broken. They return HTTP 429/504 when busy,
  * and some answer HTTP 200 with an HTML error page or a truncated JSON with a "remark".
  * Each response is checked, busy servers are retried with backoff, and the next server
  * is tried after that.
  */
+/** An Istanbul district (admin_level=6 relation) and its centre, for ordering by distance. */
+data class DistrictInfo(val relId: Long, val name: String, val lat: Double?, val lon: Double?)
+
 class OverpassClient(
     private val http: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(30, TimeUnit.SECONDS)
-        .readTimeout(300, TimeUnit.SECONDS)
-        .callTimeout(360, TimeUnit.SECONDS)
+        .readTimeout(180, TimeUnit.SECONDS)
+        .callTimeout(200, TimeUnit.SECONDS)
         .build(),
     private val endpoints: List<String> = DEFAULT_ENDPOINTS,
-    private val retryDelaysMs: List<Long> = listOf(15_000, 45_000, 90_000),
+    private val retryDelaysMs: List<Long> = listOf(5_000, 15_000, 30_000),
+    /** Longest wait for a free query slot announced by /api/status. */
+    private val maxSlotWaitMs: Long = 60_000,
 ) {
-    suspend fun fetchIstanbulMosques(): List<OsmMosque> = fetch(QUERY, retryDelaysMs)
+    /** The districts of Istanbul (cheap: tags and centres only). */
+    suspend fun fetchDistricts(): List<DistrictInfo> = withEndpoints(retryDelaysMs) { url ->
+        parseDistricts(download(url, DISTRICTS_QUERY))
+    }
+
+    /** The mosques of one district. Small queries like this are rarely refused by busy servers. */
+    suspend fun fetchDistrict(d: DistrictInfo): List<OsmMosque> = withEndpoints(retryDelaysMs) { url ->
+        parse(download(url, districtQuery(d.relId))).map { it.copy(district = d.name) }
+    }
 
     /**
      * Fast first load: only the mosques within [radiusMeters] of a point. These come
-     * without a district; the full download fills it in later.
+     * without a district; the district download fills it in later.
      */
     suspend fun fetchNearby(lat: Double, lon: Double, radiusMeters: Int = NEARBY_RADIUS_M): List<OsmMosque> =
-        fetch(nearbyQuery(lat, lon, radiusMeters), retryDelays = listOf(5_000))
+        withEndpoints(retryDelaysMs.take(1)) { url -> parse(download(url, nearbyQuery(lat, lon, radiusMeters))) }
 
-    private suspend fun fetch(query: String, retryDelays: List<Long>): List<OsmMosque> = withContext(Dispatchers.IO) {
+    /**
+     * Tries each server in turn. The main server gets retries: before each attempt it is
+     * asked (via /api/status) when the next query slot opens, and we wait for that.
+     */
+    private suspend fun <T> withEndpoints(retryDelays: List<Long>, block: (String) -> T): T = withContext(Dispatchers.IO) {
         val errors = mutableListOf<OverpassException>()
         for ((index, url) in endpoints.withIndex()) {
-            // Only the main server gets retries; mirrors are tried once.
             val delays = if (index == 0) retryDelays else emptyList()
             var attempt = 0
             while (true) {
+                if (index == 0) waitForSlot(url)
                 try {
-                    return@withContext parse(download(url, query))
+                    return@withContext block(url)
                 } catch (e: OverpassException) {
                     if (e.kind == OverpassFailure.BUSY && attempt < delays.size) {
                         delay(delays[attempt++])
@@ -79,10 +96,25 @@ class OverpassClient(
         throw summarize(errors)
     }
 
+    /** Overpass limits concurrent queries per user; /api/status says when a slot frees up. */
+    private suspend fun waitForSlot(interpreterUrl: String) {
+        val statusUrl = interpreterUrl.replace("/interpreter", "/status")
+        if (statusUrl == interpreterUrl) return
+        val body = try {
+            http.newCall(Request.Builder().url(statusUrl).header("User-Agent", USER_AGENT).build()).execute().use {
+                if (it.isSuccessful) it.body?.string() else null
+            }
+        } catch (e: IOException) {
+            null
+        } ?: return
+        val waitSeconds = slotWaitSeconds(body) ?: return
+        if (waitSeconds > 0) delay(minOf(waitSeconds * 1000L + 500, maxSlotWaitMs))
+    }
+
     private fun download(url: String, query: String): String {
         val request = Request.Builder()
             .url(url)
-            .header("User-Agent", "CamiDefteri/0.3 (Android app)")
+            .header("User-Agent", USER_AGENT)
             .post(FormBody.Builder().add("data", query).build())
             .build()
         val body: String
@@ -112,22 +144,66 @@ class OverpassClient(
             "https://overpass.kumi.systems/api/interpreter",
         )
 
-        /**
-         * For every district, the query first outputs the district area itself, then the
-         * mosques inside it. The parser walks the elements in order and remembers the
-         * current district.
-         */
-        val QUERY = """
-            [out:json][timeout:300];
-            area["name"="İstanbul"]["admin_level"="4"]["boundary"="administrative"]->.ist;
-            rel(area.ist)["boundary"="administrative"]["admin_level"="6"];
-            map_to_area->.districts;
-            foreach.districts->.d(
-              .d out tags;
-              nwr["amenity"="place_of_worship"]["religion"="muslim"]["name"](area.d)(area.ist);
-              out center tags;
-            );
-        """.trimIndent()
+        const val USER_AGENT = "CamiDefteri/0.4 (Android app)"
+
+        private const val ISTANBUL =
+            "area[\"name\"=\"İstanbul\"][\"admin_level\"=\"4\"][\"boundary\"=\"administrative\"]->.ist;"
+
+        private const val MOSQUE_FILTER =
+            "nwr[\"amenity\"=\"place_of_worship\"][\"religion\"=\"muslim\"][\"name\"]"
+
+        /** District relations touching Istanbul, with their centres. Neighbouring provinces' districts are dropped later (no mosques inside Istanbul). */
+        val DISTRICTS_QUERY =
+            "[out:json][timeout:60];$ISTANBUL" +
+                "rel(area.ist)[\"boundary\"=\"administrative\"][\"admin_level\"=\"6\"];out tags center;"
+
+        /** Small, cheap query: modest timeout and memory so busy servers still accept it. */
+        fun districtQuery(relId: Long): String =
+            "[out:json][timeout:90][maxsize:134217728];$ISTANBUL" +
+                "area(id:${AREA_ID_OFFSET + relId})->.d;" +
+                "$MOSQUE_FILTER(area.d)(area.ist);out center tags;"
+
+        private const val AREA_ID_OFFSET = 3_600_000_000L
+
+        /** Parses "Slot available after: ..., in 12 seconds." / "2 slots available now." */
+        fun slotWaitSeconds(status: String): Int? {
+            if (Regex("""\d+ slots? available now""").containsMatchIn(status)) return 0
+            return Regex("""in (\d+) seconds""").findAll(status).map { it.groupValues[1].toInt() }.minOrNull()
+        }
+
+        fun parseDistricts(body: String): List<DistrictInfo> {
+            val trimmed = body.trimStart()
+            if (!trimmed.startsWith("{")) {
+                throw OverpassException(OverpassFailure.SERVER, "invalid response: " + (htmlError(trimmed) ?: trimmed.take(80)))
+            }
+            val root = try { json.parseToJsonElement(trimmed).jsonObject } catch (e: Exception) {
+                throw OverpassException(OverpassFailure.SERVER, "invalid JSON")
+            }
+            checkRemark(root)
+            val elements = root["elements"]?.jsonArray ?: throw OverpassException(OverpassFailure.SERVER, "no elements")
+            return elements.mapNotNull { el ->
+                val o = el.jsonObject
+                val id = o["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+                val tags = o["tags"] as? JsonObject
+                val name = tags?.get("name")?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                val center = o["center"] as? JsonObject
+                DistrictInfo(
+                    id, name,
+                    center?.get("lat")?.jsonPrimitive?.doubleOrNull,
+                    center?.get("lon")?.jsonPrimitive?.doubleOrNull,
+                )
+            }
+        }
+
+        /** A timeout or out-of-memory during the query yields partial data plus a remark. */
+        private fun checkRemark(root: JsonObject) {
+            root["remark"]?.jsonPrimitive?.contentOrNull?.let { remark ->
+                if (remark.contains("error", ignoreCase = true)) {
+                    val busy = remark.contains("timed out", true) || remark.contains("out of memory", true)
+                    throw OverpassException(if (busy) OverpassFailure.BUSY else OverpassFailure.SERVER, remark.take(200))
+                }
+            }
+        }
 
         const val NEARBY_RADIUS_M = 3000
 
@@ -169,13 +245,7 @@ class OverpassClient(
             } catch (e: Exception) {
                 throw OverpassException(OverpassFailure.SERVER, "invalid JSON")
             }
-            // A timeout or out-of-memory during the query yields partial data plus a remark.
-            root["remark"]?.jsonPrimitive?.contentOrNull?.let { remark ->
-                if (remark.contains("error", ignoreCase = true)) {
-                    val busy = remark.contains("timed out", true) || remark.contains("out of memory", true)
-                    throw OverpassException(if (busy) OverpassFailure.BUSY else OverpassFailure.SERVER, remark.take(200))
-                }
-            }
+            checkRemark(root)
             val elements = root["elements"]?.jsonArray
                 ?: throw OverpassException(OverpassFailure.SERVER, "no elements")
             val result = LinkedHashMap<String, OsmMosque>()
