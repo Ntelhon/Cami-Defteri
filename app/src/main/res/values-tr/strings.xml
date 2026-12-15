@@ -126,4 +126,8 @@
     <string name="backup_exported">Yedek kaydedildi.</string>
     <string name="backup_imported">Yedek içe aktarıldı: %1$d yeni giriş.</string>
     <string name="backup_failed">Yedekleme başarısız: %1$s</string>
+
+    <string name="sync_failed_busy">Cami verisi sunucuları şu an meşgul. Birkaç dakika sonra tekrar dene.</string>
+    <string name="sync_failed_network">Cami verisi sunucularına ulaşılamadı. İnternet bağlantını kontrol et.</string>
+    <string name="sync_failed_server">Cami verisi sunucuları hata verdi. Daha sonra tekrar dene.</string>
 </resources>

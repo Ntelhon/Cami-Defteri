@@ -29,7 +29,7 @@ sealed interface SyncState {
     data object Idle : SyncState
     data object Running : SyncState
     data class Done(val count: Int) : SyncState
-    data class Failed(val message: String) : SyncState
+    data class Failed(val kind: OverpassFailure, val detail: String) : SyncState
 }
 
 class MosqueRepository(
@@ -81,7 +81,7 @@ class MosqueRepository(
         _syncState.value = SyncState.Running
         try {
             val osm = overpass.fetchIstanbulMosques()
-            if (osm.size < 100) error("only ${osm.size} mosques returned")
+            if (osm.size < 100) throw OverpassException(OverpassFailure.SERVER, "only ${osm.size} mosques returned")
             val merged = MosqueMerger.merge(SeedLoader.load(context), osm)
             val newIds = merged.map { it.id }.toSet()
             val keep = checkInDao.mosqueIdsWithCheckIns().toSet()
@@ -92,8 +92,10 @@ class MosqueRepository(
             }
             prefs.edit().putLong(KEY_LAST_SYNC, System.currentTimeMillis()).apply()
             _syncState.value = SyncState.Done(merged.size)
+        } catch (e: OverpassException) {
+            _syncState.value = SyncState.Failed(e.kind, e.message.orEmpty())
         } catch (e: Exception) {
-            _syncState.value = SyncState.Failed(e.message ?: e.javaClass.simpleName)
+            _syncState.value = SyncState.Failed(OverpassFailure.SERVER, e.message ?: e.javaClass.simpleName)
         }
     }
 

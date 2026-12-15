@@ -91,3 +91,12 @@ fun achievementTitle(def: AchievementDef): String =
 fun achievementDesc(def: AchievementDef): String =
     if (def.generated) stringResource(R.string.achievement_district_desc, def.district ?: "")
     else (if (isTurkish()) def.tr ?: def.en else def.en ?: def.tr)?.desc ?: ""
+
+@Composable
+fun syncFailureText(state: com.camidefteri.app.data.SyncState.Failed): String = stringResource(
+    when (state.kind) {
+        com.camidefteri.app.data.OverpassFailure.BUSY -> R.string.sync_failed_busy
+        com.camidefteri.app.data.OverpassFailure.NETWORK -> R.string.sync_failed_network
+        com.camidefteri.app.data.OverpassFailure.SERVER -> R.string.sync_failed_server
+    }
+)

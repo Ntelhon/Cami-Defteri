@@ -1,6 +1,7 @@
 package com.camidefteri.app.data
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -24,9 +25,19 @@ data class OsmMosque(
     val district: String?,
 )
 
+/** Why a download failed, so the UI can show a helpful message. */
+enum class OverpassFailure { NETWORK, BUSY, SERVER }
+
+class OverpassException(val kind: OverpassFailure, message: String) : IOException(message)
+
 /**
  * Downloads every named mosque in Istanbul province from the OpenStreetMap Overpass API,
  * grouped by district (admin_level=6).
+ *
+ * Public Overpass servers are often busy or broken. They return HTTP 429/504 when busy,
+ * and some answer HTTP 200 with an HTML error page or a truncated JSON with a "remark".
+ * Each response is checked, busy servers are retried with backoff, and the next server
+ * is tried after that.
  */
 class OverpassClient(
     private val http: OkHttpClient = OkHttpClient.Builder()
@@ -34,38 +45,64 @@ class OverpassClient(
         .readTimeout(300, TimeUnit.SECONDS)
         .callTimeout(360, TimeUnit.SECONDS)
         .build(),
+    private val endpoints: List<String> = DEFAULT_ENDPOINTS,
+    private val retryDelaysMs: List<Long> = listOf(15_000, 45_000, 90_000),
 ) {
-    private val endpoints = listOf(
-        "https://overpass-api.de/api/interpreter",
-        "https://overpass.private.coffee/api/interpreter",
-        "https://overpass.kumi.systems/api/interpreter",
-    )
-
     suspend fun fetchIstanbulMosques(): List<OsmMosque> = withContext(Dispatchers.IO) {
-        var lastError: Exception? = null
-        for (url in endpoints) {
-            try {
-                return@withContext parse(download(url))
-            } catch (e: Exception) {
-                lastError = e
+        val errors = mutableListOf<OverpassException>()
+        for ((index, url) in endpoints.withIndex()) {
+            // Only the main server gets retries; mirrors are tried once.
+            val delays = if (index == 0) retryDelaysMs else emptyList()
+            var attempt = 0
+            while (true) {
+                try {
+                    return@withContext parse(download(url))
+                } catch (e: OverpassException) {
+                    if (e.kind == OverpassFailure.BUSY && attempt < delays.size) {
+                        delay(delays[attempt++])
+                        continue
+                    }
+                    errors += e.withHost(url)
+                    break
+                }
             }
         }
-        throw lastError ?: IOException("Overpass unavailable")
+        throw summarize(errors)
     }
 
     private fun download(url: String): String {
         val request = Request.Builder()
             .url(url)
-            .header("User-Agent", "CamiDefteri/0.1 (Android app)")
+            .header("User-Agent", "CamiDefteri/0.2 (Android app)")
             .post(FormBody.Builder().add("data", QUERY).build())
             .build()
-        http.newCall(request).execute().use { resp ->
-            if (!resp.isSuccessful) throw IOException("HTTP ${resp.code}")
-            return resp.body?.string() ?: throw IOException("Empty response")
+        val body: String
+        val code: Int
+        try {
+            http.newCall(request).execute().use { resp ->
+                code = resp.code
+                body = resp.body?.string().orEmpty()
+            }
+        } catch (e: IOException) {
+            throw OverpassException(OverpassFailure.NETWORK, e.message ?: e.javaClass.simpleName)
         }
+        if (code == 429 || code == 503 || code == 504) {
+            throw OverpassException(OverpassFailure.BUSY, "HTTP $code")
+        }
+        if (code !in 200..299) {
+            throw OverpassException(OverpassFailure.SERVER, "HTTP $code ${htmlError(body) ?: ""}".trim())
+        }
+        return body
     }
 
     companion object {
+        val DEFAULT_ENDPOINTS = listOf(
+            "https://overpass-api.de/api/interpreter",
+            "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+            "https://overpass.private.coffee/api/interpreter",
+            "https://overpass.kumi.systems/api/interpreter",
+        )
+
         /**
          * For every district, the query first outputs the district area itself, then the
          * mosques inside it. The parser walks the elements in order and remembers the
@@ -85,9 +122,45 @@ class OverpassClient(
 
         private val json = Json { ignoreUnknownKeys = true }
 
+        private fun OverpassException.withHost(url: String) =
+            OverpassException(kind, "${url.substringAfter("://").substringBefore('/')}: $message")
+
+        /** The most useful error: busy beats network beats broken servers. */
+        private fun summarize(errors: List<OverpassException>): OverpassException {
+            val kind = when {
+                errors.any { it.kind == OverpassFailure.BUSY } -> OverpassFailure.BUSY
+                errors.all { it.kind == OverpassFailure.NETWORK } -> OverpassFailure.NETWORK
+                else -> OverpassFailure.SERVER
+            }
+            return OverpassException(kind, errors.joinToString("\n") { it.message.orEmpty() })
+        }
+
+        /** Overpass reports errors as an HTML page: pull out the "Error: ..." line. */
+        fun htmlError(body: String): String? =
+            Regex("""<strong[^>]*>Error</strong>:\s*([^<]{1,200})""").find(body)?.groupValues?.get(1)?.trim()
+
         fun parse(body: String): List<OsmMosque> {
-            val root = json.parseToJsonElement(body).jsonObject
-            val elements = root["elements"]?.jsonArray ?: return emptyList()
+            val trimmed = body.trimStart()
+            if (!trimmed.startsWith("{")) {
+                throw OverpassException(
+                    OverpassFailure.SERVER,
+                    "invalid response: " + (htmlError(trimmed) ?: trimmed.take(80)),
+                )
+            }
+            val root = try {
+                json.parseToJsonElement(trimmed).jsonObject
+            } catch (e: Exception) {
+                throw OverpassException(OverpassFailure.SERVER, "invalid JSON")
+            }
+            // A timeout or out-of-memory during the query yields partial data plus a remark.
+            root["remark"]?.jsonPrimitive?.contentOrNull?.let { remark ->
+                if (remark.contains("error", ignoreCase = true)) {
+                    val busy = remark.contains("timed out", true) || remark.contains("out of memory", true)
+                    throw OverpassException(if (busy) OverpassFailure.BUSY else OverpassFailure.SERVER, remark.take(200))
+                }
+            }
+            val elements = root["elements"]?.jsonArray
+                ?: throw OverpassException(OverpassFailure.SERVER, "no elements")
             val result = LinkedHashMap<String, OsmMosque>()
             var district: String? = null
             for (el in elements) {

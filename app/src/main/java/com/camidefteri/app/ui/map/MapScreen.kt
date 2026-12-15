@@ -64,6 +64,7 @@ import com.camidefteri.app.domain.MosqueStatus
 import com.camidefteri.app.domain.MosqueWithStatus
 import com.camidefteri.app.ui.MainViewModel
 import com.camidefteri.app.ui.common.StatusDot
+import com.camidefteri.app.ui.common.syncFailureText
 import com.camidefteri.app.ui.common.mosqueName
 import com.camidefteri.app.ui.common.statusLabel
 import org.maplibre.android.camera.CameraPosition
@@ -326,7 +327,7 @@ private fun SyncBanner(state: SyncState, onRetry: () -> Unit, onDismiss: () -> U
         }
         is SyncState.Failed -> Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
             Row(Modifier.padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.sync_failed, state.message), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                Text(syncFailureText(state), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                 TextButton(onClick = onRetry) { Text(stringResource(R.string.sync_retry)) }
                 IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, null) }
             }

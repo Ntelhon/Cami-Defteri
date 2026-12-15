@@ -48,6 +48,7 @@ import com.camidefteri.app.data.SyncState
 import com.camidefteri.app.domain.PrayerTimesHelper
 import com.camidefteri.app.ui.MainViewModel
 import com.camidefteri.app.ui.common.currentLocale
+import com.camidefteri.app.ui.common.syncFailureText
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -107,12 +108,10 @@ fun SettingsScreen(vm: MainViewModel) {
             }
             when (val s = sync) {
                 is SyncState.Done -> Text(stringResource(R.string.sync_done, s.count), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
-                is SyncState.Failed -> Text(
-                    stringResource(R.string.sync_failed, s.message),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(top = 6.dp),
-                )
+                is SyncState.Failed -> Column(Modifier.padding(top = 6.dp)) {
+                    Text(syncFailureText(s), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    Text(s.detail, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 else -> {}
             }
         }

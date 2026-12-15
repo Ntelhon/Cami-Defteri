@@ -38,6 +38,7 @@ play-services-location = { module = "com.google.android.gms:play-services-locati
 kotlinx-coroutines-play-services = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version.ref = "coroutines" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
+okhttp-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver", version.ref = "okhttp" }
 maplibre = { module = "org.maplibre.gl:android-sdk", version.ref = "maplibre" }
 adhan = { module = "com.batoulapps.adhan:adhan", version.ref = "adhan" }
 junit = { module = "junit:junit", version = "4.13.2" }
