@@ -17,6 +17,7 @@ class AssetsTest {
         val seeds = json.decodeFromString<List<SeedMosque>>(asset("seed_mosques.json"))
         assertEquals("ids must be unique", seeds.size, seeds.map { it.id }.toSet().size)
         assertEquals("exactly 10 famous mosques", 10, seeds.count { it.famous })
+        assertEquals("Famous 50 has exactly 50 mosques", 50, seeds.size)
         assertTrue(seeds.all { it.lat in 40.8..41.6 && it.lon in 27.9..29.95 })
         assertTrue(seeds.all { it.aliases.isNotEmpty() })
     }

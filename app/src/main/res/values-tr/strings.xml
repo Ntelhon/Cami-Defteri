@@ -130,4 +130,12 @@
     <string name="sync_failed_busy">Cami verisi sunucuları şu an meşgul. Birkaç dakika sonra tekrar dene.</string>
     <string name="sync_failed_network">Cami verisi sunucularına ulaşılamadı. İnternet bağlantını kontrol et.</string>
     <string name="sync_failed_server">Cami verisi sunucuları hata verdi. Daha sonra tekrar dene.</string>
+
+    <string name="goal_title">Hedefini seç</string>
+    <string name="goal_districts">Ya da bir ilçe</string>
+    <string name="goal_famous50">Meşhur 50</string>
+    <string name="goal_top10">İstanbul\'un İncileri (10)</string>
+    <string name="goal_all">Tüm İstanbul</string>
+    <string name="sync_nearby">Çevrendeki camiler yükleniyor…</string>
+    <string name="sync_full">Tüm İstanbul camileri arka planda yükleniyor (%1$d hazır)…</string>
 </resources>

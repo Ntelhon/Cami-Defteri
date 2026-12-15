@@ -4,11 +4,12 @@ Collect the mosques of Istanbul. Every mosque is a pin on the map. Check in when
 visit or pray there, complete districts, and unlock achievements.
 The app is available in Turkish and English.
 
-## Features (v0.2)
+## Features (v0.3)
 
 - **Map** of Istanbul mosques. Uses free OpenStreetMap data with OpenFreeMap vector tiles, so no API key is needed.
   - Pins are clustered, and their colour shows status: grey = not visited, green = visited, gold = prayed. Famous mosques have larger pins.
   - Filters: all / not visited / collected. A "my location" button centres the map on you.
+  - **Goal counter** (top left): tap it to choose what you're collecting. Choices: Meşhur 50 (default), İstanbul'un İncileri (10), Mimar Sinan, Selâtin, any district, or all of Istanbul. The choice is remembered.
 - **Find mosques**: search by name or district, sorted nearest first, with an "only not visited" filter.
 - **Mosque details**: history, year and architect for curated mosques, today's prayer times, check-in history and a directions button.
 - **Check-ins**:
@@ -32,11 +33,13 @@ The app is available in Turkish and English.
 
 ## Data
 
-On first launch the app downloads every named mosque in Istanbul province from the
-OpenStreetMap Overpass API, grouped by district. It merges them with the curated list in
-`app/src/main/assets/seed_mosques.json`, which holds 35 famous, Sinan and selâtin mosques
-with history. Curated mosques keep stable ids, so refreshing the data never breaks your
-check-ins. Before the first download finishes, the curated mosques are already on the map.
+On first launch the app loads in two stages:
+1. **Nearby first**: the mosques within 3 km of you. This takes seconds, and the map centres on you.
+2. **All of Istanbul in the background**: every named mosque in the province, grouped by district. This runs as a WorkManager job, so it continues if the app is closed, waits for a connection, and retries when the servers are busy.
+
+The data comes from the OpenStreetMap Overpass API. It merges them with the curated list in
+`app/src/main/assets/seed_mosques.json`, which holds the **Meşhur 50**: the 50 best-known mosques, with history. Curated mosques keep stable ids, so refreshing the data never breaks your
+check-ins. When an app update adds curated mosques, existing data is merged and check-ins move along.
 
 To improve the data:
 - Add or fix mosques on [openstreetmap.org](https://www.openstreetmap.org). Use `amenity=place_of_worship` + `religion=muslim` + `name`.

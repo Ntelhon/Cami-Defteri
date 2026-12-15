@@ -151,6 +151,7 @@ class AchievementEngine(
         AchievementProgress(def, current.coerceAtMost(maxOf(target, 0)), target)
 
     private fun hasTag(m: MosqueEntity, tag: String?) = when (tag) {
+        "curated" -> m.curated
         "famous" -> m.famous
         "sinan" -> m.sinan
         "selatin" -> m.selatin

@@ -77,6 +77,11 @@ fun CollectionScreen(vm: MainViewModel, onOpenList: (kind: String, value: String
         }
         item { SectionTitle(stringResource(R.string.collection_special)) }
         item {
+            ProgressRow("🏅", stringResource(R.string.goal_famous50), progressOf(items.filter { it.mosque.curated })) {
+                onOpenList("tag", "curated")
+            }
+        }
+        item {
             ProgressRow("⭐", stringResource(R.string.collection_famous), progressOf(items.filter { it.mosque.famous })) {
                 onOpenList("tag", "famous")
             }

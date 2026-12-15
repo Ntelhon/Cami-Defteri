@@ -48,15 +48,24 @@ class OverpassClient(
     private val endpoints: List<String> = DEFAULT_ENDPOINTS,
     private val retryDelaysMs: List<Long> = listOf(15_000, 45_000, 90_000),
 ) {
-    suspend fun fetchIstanbulMosques(): List<OsmMosque> = withContext(Dispatchers.IO) {
+    suspend fun fetchIstanbulMosques(): List<OsmMosque> = fetch(QUERY, retryDelaysMs)
+
+    /**
+     * Fast first load: only the mosques within [radiusMeters] of a point. These come
+     * without a district; the full download fills it in later.
+     */
+    suspend fun fetchNearby(lat: Double, lon: Double, radiusMeters: Int = NEARBY_RADIUS_M): List<OsmMosque> =
+        fetch(nearbyQuery(lat, lon, radiusMeters), retryDelays = listOf(5_000))
+
+    private suspend fun fetch(query: String, retryDelays: List<Long>): List<OsmMosque> = withContext(Dispatchers.IO) {
         val errors = mutableListOf<OverpassException>()
         for ((index, url) in endpoints.withIndex()) {
             // Only the main server gets retries; mirrors are tried once.
-            val delays = if (index == 0) retryDelaysMs else emptyList()
+            val delays = if (index == 0) retryDelays else emptyList()
             var attempt = 0
             while (true) {
                 try {
-                    return@withContext parse(download(url))
+                    return@withContext parse(download(url, query))
                 } catch (e: OverpassException) {
                     if (e.kind == OverpassFailure.BUSY && attempt < delays.size) {
                         delay(delays[attempt++])
@@ -70,11 +79,11 @@ class OverpassClient(
         throw summarize(errors)
     }
 
-    private fun download(url: String): String {
+    private fun download(url: String, query: String): String {
         val request = Request.Builder()
             .url(url)
-            .header("User-Agent", "CamiDefteri/0.2 (Android app)")
-            .post(FormBody.Builder().add("data", QUERY).build())
+            .header("User-Agent", "CamiDefteri/0.3 (Android app)")
+            .post(FormBody.Builder().add("data", query).build())
             .build()
         val body: String
         val code: Int
@@ -119,6 +128,14 @@ class OverpassClient(
               out center tags;
             );
         """.trimIndent()
+
+        const val NEARBY_RADIUS_M = 3000
+
+        fun nearbyQuery(lat: Double, lon: Double, radiusMeters: Int): String =
+            "[out:json][timeout:60];" +
+                "nwr[\"amenity\"=\"place_of_worship\"][\"religion\"=\"muslim\"][\"name\"]" +
+                "(around:$radiusMeters,${"%.6f".format(java.util.Locale.US, lat)},${"%.6f".format(java.util.Locale.US, lon)});" +
+                "out center tags;"
 
         private val json = Json { ignoreUnknownKeys = true }
 

@@ -55,6 +55,9 @@ interface CheckInDao {
 
     @Query("UPDATE checkins SET deletedAt = :at WHERE uid = :uid")
     suspend fun softDelete(uid: String, at: Long)
+
+    @Query("UPDATE checkins SET mosqueId = :to WHERE mosqueId = :from")
+    suspend fun reassign(from: String, to: String)
 }
 
 @Dao
@@ -82,6 +85,10 @@ interface NoteDao {
 
     @Query("DELETE FROM mosque_notes WHERE mosqueId = :mosqueId")
     suspend fun delete(mosqueId: String)
+
+    /** Moves a note unless the target already has one; the leftover is removed. */
+    @Query("UPDATE OR IGNORE mosque_notes SET mosqueId = :to WHERE mosqueId = :from")
+    suspend fun reassign(from: String, to: String)
 }
 
 @Dao
@@ -94,4 +101,7 @@ interface PhotoDao {
 
     @Query("UPDATE photos SET deletedAt = :at WHERE uid = :uid")
     suspend fun softDelete(uid: String, at: Long)
+
+    @Query("UPDATE photos SET mosqueId = :to WHERE mosqueId = :from")
+    suspend fun reassign(from: String, to: String)
 }

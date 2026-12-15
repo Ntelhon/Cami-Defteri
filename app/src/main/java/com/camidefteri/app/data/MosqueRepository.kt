@@ -25,9 +25,12 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Instant
 
+/** NEARBY: the quick first load around the user. FULL: all of Istanbul, in the background. */
+enum class SyncPhase { NEARBY, FULL }
+
 sealed interface SyncState {
     data object Idle : SyncState
-    data object Running : SyncState
+    data class Running(val phase: SyncPhase) : SyncState
     data class Done(val count: Int) : SyncState
     data class Failed(val kind: OverpassFailure, val detail: String) : SyncState
 }
@@ -68,36 +71,102 @@ class MosqueRepository(
             AchievementEngine(ms, cs).evaluate(defs).map { it to unlockedAt[it.def.id] }
         }
 
-    /** On first launch, inserts the curated famous mosques so the app is useful offline. */
+    /**
+     * Inserts the curated famous mosques on first launch, so the app is useful offline.
+     * When an app update changes the curated list, merges it into the existing data.
+     */
     suspend fun ensureSeeded() {
+        val seeds = SeedLoader.load(context)
+        val version = seeds.joinToString(",") { it.id }.hashCode()
         if (mosqueDao.count() == 0) {
-            mosqueDao.upsertAll(SeedLoader.load(context).map { it.toEntity() })
+            mosqueDao.upsertAll(seeds.map { it.toEntity() })
+        } else if (prefs.getInt(KEY_SEED_VERSION, 0) != version) {
+            val local = mosqueDao.getAll().filter { !it.curated }
+                .map { OsmMosque(it.id, it.name, it.lat, it.lon, it.district) }
+            applyMerge(MosqueMerger.merge(seeds, local), deleteStale = false)
         }
+        prefs.edit().putInt(KEY_SEED_VERSION, version).apply()
     }
 
     fun needsInitialSync(): Boolean = lastSyncMillis == 0L
 
-    suspend fun syncFromOsm() = syncMutex.withLock {
-        _syncState.value = SyncState.Running
+    val nearbyLoaded: Boolean get() = prefs.getBoolean(KEY_NEARBY_DONE, false)
+
+    /** Quick first load: the mosques around [lat],[lon]. Never deletes anything. */
+    suspend fun syncNearby(lat: Double, lon: Double) = syncMutex.withLock {
+        _syncState.value = SyncState.Running(SyncPhase.NEARBY)
+        try {
+            val osm = overpass.fetchNearby(lat, lon)
+            // Don't overwrite rows that already have a district from an earlier full download.
+            val known = mosqueDao.getAll().associateBy { it.id }
+            val fresh = osm.filter { known[it.osmId]?.district == null }
+            applyMerge(MosqueMerger.merge(SeedLoader.load(context), fresh), deleteStale = false)
+            prefs.edit().putBoolean(KEY_NEARBY_DONE, true).apply()
+            _syncState.value = SyncState.Idle
+        } catch (e: Exception) {
+            // Not fatal: the full download follows anyway.
+            _syncState.value = SyncState.Idle
+        }
+    }
+
+    /** Downloads all of Istanbul. Returns true on success. */
+    suspend fun syncFromOsm(): Boolean = syncMutex.withLock {
+        _syncState.value = SyncState.Running(SyncPhase.FULL)
         try {
             val osm = overpass.fetchIstanbulMosques()
             if (osm.size < 100) throw OverpassException(OverpassFailure.SERVER, "only ${osm.size} mosques returned")
             val merged = MosqueMerger.merge(SeedLoader.load(context), osm)
-            val newIds = merged.map { it.id }.toSet()
-            val keep = checkInDao.mosqueIdsWithCheckIns().toSet()
-            val stale = mosqueDao.getAll().map { it.id }.filter { it !in newIds && it !in keep }
-            db.withTransaction {
-                mosqueDao.upsertAll(merged)
-                if (stale.isNotEmpty()) stale.chunked(500).forEach { mosqueDao.deleteByIds(it) }
-            }
+            applyMerge(merged, deleteStale = true)
             prefs.edit().putLong(KEY_LAST_SYNC, System.currentTimeMillis()).apply()
             _syncState.value = SyncState.Done(merged.size)
+            true
         } catch (e: OverpassException) {
             _syncState.value = SyncState.Failed(e.kind, e.message.orEmpty())
+            false
         } catch (e: Exception) {
             _syncState.value = SyncState.Failed(OverpassFailure.SERVER, e.message ?: e.javaClass.simpleName)
+            false
         }
     }
+
+    /**
+     * Writes merged mosques. A curated mosque that absorbs an OSM row takes over its
+     * check-ins, photos and note. Curated mosques that found no match this time keep the
+     * position they had from an earlier download instead of falling back to the seed's.
+     */
+    private suspend fun applyMerge(merged: List<MosqueEntity>, deleteStale: Boolean) {
+        val existing = mosqueDao.getAll().associateBy { it.id }
+        val rows = merged.map { m ->
+            val e = existing[m.id]
+            if (m.curated && m.osmId == null && e?.osmId != null) {
+                m.copy(lat = e.lat, lon = e.lon, district = e.district, side = e.side, osmId = e.osmId)
+            } else m
+        }
+        val absorbed = rows.filter { it.curated && it.osmId != null && it.osmId != it.id }
+            .associate { it.osmId!! to it.id }
+            .filterKeys { it in existing }
+        db.withTransaction {
+            mosqueDao.upsertAll(rows)
+            for ((from, to) in absorbed) {
+                checkInDao.reassign(from, to)
+                photoDao.reassign(from, to)
+                noteDao.reassign(from, to)
+                noteDao.delete(from)
+            }
+            if (absorbed.isNotEmpty()) mosqueDao.deleteByIds(absorbed.keys.toList())
+            if (deleteStale) {
+                val newIds = rows.map { it.id }.toSet()
+                val keep = checkInDao.mosqueIdsWithCheckIns().toSet()
+                val stale = existing.keys.filter { it !in newIds && it !in keep && it !in absorbed }
+                stale.chunked(500).forEach { mosqueDao.deleteByIds(it) }
+            }
+        }
+    }
+
+    /** The collection goal shown on the map counter ("curated", "famous", "district:Fatih", ...). */
+    var goal: String
+        get() = prefs.getString(KEY_GOAL, null) ?: DEFAULT_GOAL
+        set(value) = prefs.edit().putString(KEY_GOAL, value).apply()
 
     fun dismissSyncMessage() {
         if (_syncState.value !is SyncState.Running) _syncState.value = SyncState.Idle
@@ -191,5 +260,9 @@ class MosqueRepository(
 
     companion object {
         private const val KEY_LAST_SYNC = "last_sync"
+        private const val KEY_NEARBY_DONE = "nearby_done"
+        private const val KEY_SEED_VERSION = "seed_version"
+        private const val KEY_GOAL = "goal"
+        const val DEFAULT_GOAL = "curated"
     }
 }

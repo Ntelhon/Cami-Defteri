@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Search
@@ -59,11 +60,13 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.camidefteri.app.R
+import com.camidefteri.app.data.SyncPhase
 import com.camidefteri.app.data.SyncState
 import com.camidefteri.app.domain.MosqueStatus
 import com.camidefteri.app.domain.MosqueWithStatus
 import com.camidefteri.app.ui.MainViewModel
 import com.camidefteri.app.ui.common.StatusDot
+import com.camidefteri.app.ui.common.goalLabel
 import com.camidefteri.app.ui.common.syncFailureText
 import com.camidefteri.app.ui.common.mosqueName
 import com.camidefteri.app.ui.common.statusLabel
@@ -124,6 +127,8 @@ fun MapScreen(vm: MainViewModel, onOpenMosque: (String) -> Unit, onOpenFind: () 
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
     var hasLocation by remember { mutableStateOf(vm.location.hasPermission()) }
+    val goal by vm.goal.collectAsStateWithLifecycle()
+    var showGoalPicker by rememberSaveable { mutableStateOf(false) }
 
     val byId = remember(items) { items.associateBy { it.mosque.id } }
     val byIdState = rememberUpdatedState(byId)
@@ -201,7 +206,18 @@ fun MapScreen(vm: MainViewModel, onOpenMosque: (String) -> Unit, onOpenFind: () 
         LaunchedEffect(style, hasLocation) {
             val m = map
             val s = style
-            if (m != null && s != null && hasLocation) enableLocationComponent(context, m, s)
+            if (m != null && s != null && hasLocation) {
+                enableLocationComponent(context, m, s)
+                // Once per app start, show the user's surroundings (where the first mosques load).
+                if (!vm.centeredOnUser) {
+                    val loc = vm.location.lastKnownLocation()
+                        ?: kotlinx.coroutines.withTimeoutOrNull(10_000) { vm.location.currentLocation() }
+                    if (loc != null) {
+                        vm.centeredOnUser = true
+                        m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(loc.latitude, loc.longitude), 14.0))
+                    }
+                }
+            }
         }
 
         // Top overlay: progress, filters and sync status.
@@ -209,17 +225,24 @@ fun MapScreen(vm: MainViewModel, onOpenMosque: (String) -> Unit, onOpenFind: () 
             Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            val collected = items.count { it.status != MosqueStatus.NONE }
+            val progress = remember(items, goal) { goal.progress(items) }
             Row(verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = RoundedCornerShape(50), tonalElevation = 3.dp, shadowElevation = 3.dp) {
-                Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(
+                shape = RoundedCornerShape(50), tonalElevation = 3.dp, shadowElevation = 3.dp,
+                onClick = { showGoalPicker = true },
+            ) {
+                Row(Modifier.padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("🕌", style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.width(8.dp))
-                    Text(
-                        stringResource(R.string.map_progress, collected, items.size),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                    Column {
+                        Text(
+                            stringResource(R.string.progress_fraction, progress.visited, progress.total),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(goalLabel(goal), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Icon(Icons.Filled.ArrowDropDown, stringResource(R.string.goal_title))
                 }
             }
             Spacer(Modifier.weight(1f))
@@ -243,7 +266,7 @@ fun MapScreen(vm: MainViewModel, onOpenMosque: (String) -> Unit, onOpenFind: () 
                     )
                 }
             }
-            SyncBanner(sync, onRetry = vm::sync, onDismiss = vm::dismissSyncMessage)
+            SyncBanner(sync, mosqueCount = items.size, onRetry = vm::sync, onDismiss = vm::dismissSyncMessage)
             if (!hasLocation) {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
                     Row(Modifier.padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -274,6 +297,14 @@ fun MapScreen(vm: MainViewModel, onOpenMosque: (String) -> Unit, onOpenFind: () 
                 SelectedMosqueCard(selected, onOpen = { onOpenMosque(selected.mosque.id) }, onClose = { selectedId = null })
             }
         }
+    }
+    if (showGoalPicker) {
+        GoalPickerSheet(
+            items = items,
+            current = goal,
+            onPick = { vm.setGoal(it); showGoalPicker = false },
+            onDismiss = { showGoalPicker = false },
+        )
     }
 }
 
@@ -306,14 +337,18 @@ private fun SelectedMosqueCard(item: MosqueWithStatus, onOpen: () -> Unit, onClo
 }
 
 @Composable
-private fun SyncBanner(state: SyncState, onRetry: () -> Unit, onDismiss: () -> Unit) {
+private fun SyncBanner(state: SyncState, mosqueCount: Int, onRetry: () -> Unit, onDismiss: () -> Unit) {
     when (state) {
         SyncState.Idle -> {}
-        SyncState.Running -> Card {
-            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+        is SyncState.Running -> Card {
+            Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.width(10.dp))
-                Text(stringResource(R.string.sync_running), style = MaterialTheme.typography.bodySmall)
+                Text(
+                    if (state.phase == SyncPhase.NEARBY) stringResource(R.string.sync_nearby)
+                    else stringResource(R.string.sync_full, mosqueCount),
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
         }
         is SyncState.Done -> {

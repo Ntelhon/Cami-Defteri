@@ -100,3 +100,13 @@ fun syncFailureText(state: com.camidefteri.app.data.SyncState.Failed): String = 
         com.camidefteri.app.data.OverpassFailure.SERVER -> R.string.sync_failed_server
     }
 )
+
+@Composable
+fun goalLabel(goal: com.camidefteri.app.domain.Goal): String = when (goal) {
+    com.camidefteri.app.domain.Goal.Famous50 -> stringResource(R.string.goal_famous50)
+    com.camidefteri.app.domain.Goal.Top10 -> stringResource(R.string.goal_top10)
+    com.camidefteri.app.domain.Goal.Sinan -> stringResource(R.string.collection_sinan)
+    com.camidefteri.app.domain.Goal.Selatin -> stringResource(R.string.collection_selatin)
+    com.camidefteri.app.domain.Goal.All -> stringResource(R.string.goal_all)
+    is com.camidefteri.app.domain.Goal.District -> goal.name
+}

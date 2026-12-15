@@ -53,6 +53,7 @@ fun MosqueListScreen(
             when (kind) {
                 "district" -> it.mosque.district == value
                 "tag" -> when (value) {
+                    "curated" -> it.mosque.curated
                     "famous" -> it.mosque.famous
                     "sinan" -> it.mosque.sinan
                     "selatin" -> it.mosque.selatin
@@ -66,6 +67,7 @@ fun MosqueListScreen(
         )
     }
     val title = when {
+        kind == "tag" && value == "curated" -> stringResource(R.string.goal_famous50)
         kind == "tag" && value == "famous" -> stringResource(R.string.collection_famous)
         kind == "tag" && value == "sinan" -> stringResource(R.string.collection_sinan)
         kind == "tag" && value == "selatin" -> stringResource(R.string.collection_selatin)
