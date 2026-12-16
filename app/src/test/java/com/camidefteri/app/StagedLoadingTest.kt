@@ -52,6 +52,7 @@ class StagedLoadingTest {
     private fun repo() = MosqueRepository(
         context, db,
         OverpassClient(endpoints = listOf(fake.url), retryDelaysMs = emptyList()),
+        bundled = { null },
     )
 
     @Test
@@ -187,12 +188,25 @@ class StagedLoadingTest {
 
         val fresh = AppDatabase.create(context, name = null)
         context.getSharedPreferences("cami_defteri", Context.MODE_PRIVATE).edit().clear().commit()
-        val repo2 = MosqueRepository(context, fresh, OverpassClient(endpoints = listOf(fake.url), retryDelaysMs = emptyList()))
+        val repo2 = MosqueRepository(context, fresh, OverpassClient(endpoints = listOf(fake.url), retryDelaysMs = emptyList())) { null }
         repo2.ensureSeeded()
         assertEquals(1, repo2.importBackup(text))
         val restored = repo2.mosques.first().associateBy { it.id }
         assertEquals("Fatih", restored["osm:n10"]?.district)
         assertTrue(restored.size > 100)
         fresh.close()
+    }
+
+    @Test
+    fun firstLaunchWithTheRealBundledDataNeedsNoDownload() = runBlocking {
+        val repo = MosqueRepository(context, db, OverpassClient(endpoints = listOf(fake.url), retryDelaysMs = emptyList()))
+        repo.ensureSeeded()
+        val all = repo.mosques.first()
+        assertTrue("got ${all.size}", all.size > 2700)
+        assertTrue("every famous mosque found its OSM twin", all.filter { it.curated }.all { it.osmId != null })
+        assertEquals(50, all.count { it.curated })
+        assertTrue(all.all { it.district != null })
+        assertTrue(!repo.needsInitialSync())
+        assertEquals(0, fake.queries.size)
     }
 }

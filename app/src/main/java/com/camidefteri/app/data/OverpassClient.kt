@@ -247,7 +247,8 @@ class OverpassClient(
             val sorted = items.sortedBy { if (it.osmId.startsWith("osm:n")) 1 else 0 }
             val byName = HashMap<String, MutableList<OsmMosque>>()
             for (m in sorted) {
-                val key = Districts.normalize(m.name)
+                // "X Cami" and "X Camii" are the same mosque.
+                val key = Districts.normalize(m.name).replace("camii", "cami")
                 val sameName = byName.getOrPut(key) { mutableListOf() }
                 val dup = sameName.any { Geo.distanceMeters(it.lat, it.lon, m.lat, m.lon) < 80 }
                 if (!dup) {

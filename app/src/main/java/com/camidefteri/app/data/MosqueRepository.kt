@@ -81,7 +81,8 @@ class MosqueRepository(
      */
     suspend fun ensureSeeded() {
         val seeds = SeedLoader.load(context)
-        val version = seeds.joinToString(",") { it.id }.hashCode()
+        // Any change (ids, aliases, positions) re-merges, so fixed aliases take effect on update.
+        val version = seeds.hashCode()
         if (mosqueDao.count() == 0) {
             mosqueDao.upsertAll(seeds.map { it.toEntity() })
         } else if (prefs.getInt(KEY_SEED_VERSION, 0) != version) {

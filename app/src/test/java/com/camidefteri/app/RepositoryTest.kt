@@ -29,7 +29,7 @@ class RepositoryTest {
     fun setUp() = runBlocking {
         context = ApplicationProvider.getApplicationContext()
         db = AppDatabase.create(context, name = null)
-        repo = MosqueRepository(context, db)
+        repo = MosqueRepository(context, db, bundled = { null })
         repo.ensureSeeded()
     }
 
@@ -67,7 +67,7 @@ class RepositoryTest {
         val json = repo.exportBackup()
 
         val db2 = AppDatabase.create(context, name = null)
-        val repo2 = MosqueRepository(context, db2)
+        val repo2 = MosqueRepository(context, db2, bundled = { null })
         repo2.ensureSeeded()
         assertEquals(2, repo2.importBackup(json))
         assertEquals(0, repo2.importBackup(json)) // importing again adds nothing

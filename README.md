@@ -4,7 +4,7 @@ Collect the mosques of Istanbul. Every mosque is a pin on the map. Check in when
 visit or pray there, complete districts, and unlock achievements.
 The app is available in Turkish and English.
 
-## Features (v0.5)
+## Features (v0.6)
 
 - **Map** of Istanbul mosques. Uses free OpenStreetMap data with OpenFreeMap vector tiles, so no API key is needed.
   - Pins are clustered, and their colour shows status: grey = not visited, green = visited, gold = prayed. Famous mosques have larger pins.
@@ -33,7 +33,7 @@ The app is available in Turkish and English.
 
 ## Data
 
-If the app ships with `assets/osm_mosques.json` (all of Istanbul's OSM mosques, made from a backup export), the first launch needs no download at all. Otherwise it loads in two stages:
+The app ships with `assets/osm_mosques.json`: all 2,772 named mosques in Istanbul from OpenStreetMap (taken 16 Dec 2026, about 65 KB compressed), so the first launch needs no download. "Update from OpenStreetMap" in Settings refreshes it. Without the bundled file, the app loads in two stages:
 1. **Nearby first**: the mosques within 3 km of you. This takes seconds, and the map centres on you.
 2. **All of Istanbul in the background**, in one query that takes the server a few minutes. (v0.4 tried one query per district; that was far slower in practice and was reverted.)
    - Before each attempt the app asks the server's `/api/status` when its next query slot opens, and waits for it.
@@ -96,3 +96,7 @@ The app is local-only for now and keeps the path open for accounts and sync:
   - App Bundle for Play (per-CPU APKs are already set up)
   - signing
   - Play Store listing
+
+## Data licence
+
+Mosque locations and names © OpenStreetMap contributors, available under the Open Database Licence (ODbL).
