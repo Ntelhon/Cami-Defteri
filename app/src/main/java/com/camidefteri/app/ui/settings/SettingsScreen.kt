@@ -114,16 +114,12 @@ fun SettingsScreen(vm: MainViewModel) {
                 }
                 is SyncState.Retrying -> Column(Modifier.padding(top = 6.dp)) {
                     Text(
-                        if (s.total > 0) stringResource(R.string.sync_retrying, s.done, s.total)
-                        else stringResource(R.string.sync_retrying_plain),
+                        stringResource(R.string.sync_retrying_plain),
                         style = MaterialTheme.typography.bodySmall,
                     )
                     vm.repository.lastSyncError?.let {
                         Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                }
-                is SyncState.Running -> if (s.total > 0) {
-                    Text(stringResource(R.string.sync_full_progress, s.done, s.total), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
                 }
                 else -> {}
             }

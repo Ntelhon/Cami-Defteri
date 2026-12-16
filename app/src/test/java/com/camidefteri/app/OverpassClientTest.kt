@@ -1,6 +1,5 @@
 package com.camidefteri.app
 
-import com.camidefteri.app.data.DistrictInfo
 import com.camidefteri.app.data.OverpassClient
 import com.camidefteri.app.data.OverpassException
 import com.camidefteri.app.data.OverpassFailure
@@ -21,10 +20,10 @@ class OverpassClientTest {
     private val errorPage = javaClass.getResource("/overpass_error_page.html")!!.readText()
     private val goodJson = """
         {"elements":[
+          {"type":"area","id":3600000001,"tags":{"name":"Fatih"}},
           {"type":"node","id":12,"lat":41.02,"lon":28.95,"tags":{"name":"Fatih Camii"}}
         ]}
     """.trimIndent()
-    private val fatih = DistrictInfo(1, "Fatih", 41.01, 28.95)
 
     @After fun stop() { main.shutdown(); mirror.shutdown() }
 
@@ -38,7 +37,7 @@ class OverpassClientTest {
     fun htmlErrorPageWithStatus200IsRejectedAndNextServerIsUsed() = runBlocking {
         repeat(3) { main.enqueue(MockResponse().setResponseCode(200).setBody(errorPage)) }
         mirror.enqueue(MockResponse().setBody(goodJson))
-        val result = client().fetchDistrict(fatih)
+        val result = client().fetchIstanbulMosques()
         assertEquals(listOf("Fatih Camii"), result.map { it.name })
         assertEquals("Fatih", result.single().district)
     }
@@ -48,7 +47,7 @@ class OverpassClientTest {
         main.enqueue(MockResponse().setResponseCode(429))
         main.enqueue(MockResponse().setResponseCode(504))
         main.enqueue(MockResponse().setBody(goodJson))
-        assertEquals(1, client().fetchDistrict(fatih).size)
+        assertEquals(1, client().fetchIstanbulMosques().size)
         assertEquals(3, main.queries.size)
         assertEquals("slot checked before each attempt", 3, main.statusRequests)
         assertEquals(0, mirror.queries.size)
@@ -60,7 +59,7 @@ class OverpassClientTest {
         main.status = "Rate limit: 2\nSlot available after: 2026-12-15T21:15:03Z, in 1 seconds.\n"
         main.enqueue(MockResponse().setBody(goodJson))
         val start = System.nanoTime()
-        client().fetchDistrict(fatih)
+        client().fetchIstanbulMosques()
         val waitedMs = (System.nanoTime() - start) / 1_000_000
         assertTrue("waited ${waitedMs}ms", waitedMs >= 1_000)
     }
@@ -74,24 +73,10 @@ class OverpassClientTest {
     }
 
     @Test
-    fun districtQueryIsSmallAndTargetsOneArea() {
-        val q = OverpassClient.districtQuery(223474)
-        assertTrue(q.contains("area(id:3600223474)"))
-        assertTrue(q.contains("[timeout:90]"))
-        assertTrue(q.contains("[maxsize:134217728]"))
-    }
-
-    @Test
-    fun parsesDistrictList() {
-        val list = OverpassClient.parseDistricts("""
-            {"elements":[
-              {"type":"relation","id":5,"center":{"lat":41.01,"lon":28.95},"tags":{"name":"Fatih"}},
-              {"type":"relation","id":6,"tags":{"name":"Üsküdar"}},
-              {"type":"relation","id":7,"tags":{}}
-            ]}
-        """.trimIndent())
-        assertEquals(listOf("Fatih", "Üsküdar"), list.map { it.name })
-        assertNull(list[1].lat)
+    fun fullQueryWalksEveryDistrict() {
+        val q = OverpassClient.FULL_QUERY
+        assertTrue(q.contains("foreach.districts"))
+        assertTrue(q.contains("[timeout:300]"))
     }
 
     @Test
@@ -100,7 +85,7 @@ class OverpassClientTest {
         repeat(3) { main.enqueue(MockResponse().setBody(partial)) }
         mirror.enqueue(MockResponse().setBody(errorPage))
         try {
-            client().fetchDistrict(fatih)
+            client().fetchIstanbulMosques()
             fail("expected failure")
         } catch (e: OverpassException) {
             assertEquals(OverpassFailure.BUSY, e.kind)
@@ -114,7 +99,7 @@ class OverpassClientTest {
         main.enqueue(MockResponse().setResponseCode(200).setBody(errorPage))
         mirror.enqueue(MockResponse().setResponseCode(500).setBody("oops"))
         try {
-            client().fetchDistrict(fatih)
+            client().fetchIstanbulMosques()
             fail("expected failure")
         } catch (e: OverpassException) {
             assertEquals(OverpassFailure.SERVER, e.kind)

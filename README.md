@@ -4,7 +4,7 @@ Collect the mosques of Istanbul. Every mosque is a pin on the map. Check in when
 visit or pray there, complete districts, and unlock achievements.
 The app is available in Turkish and English.
 
-## Features (v0.4)
+## Features (v0.5)
 
 - **Map** of Istanbul mosques. Uses free OpenStreetMap data with OpenFreeMap vector tiles, so no API key is needed.
   - Pins are clustered, and their colour shows status: grey = not visited, green = visited, gold = prayed. Famous mosques have larger pins.
@@ -19,7 +19,7 @@ The app is available in Turkish and English.
   - Manual check-ins and past visits fill the collection but don't count toward achievements.
   - Check-ins can be deleted. Achievements you already unlocked stay unlocked.
 - **Photos and notes** for each mosque. Take a photo or pick one from the gallery. Photos are stored privately and downscaled.
-- **Backup**: export or import a JSON file with check-ins, notes and achievements. Photos are not included.
+- **Backup**: export or import a JSON file with check-ins, notes, achievements and the downloaded mosque list, so a restore works offline. Photos are not included.
 - **Collection**: overall %, special collections (famous, Mimar Sinan, selâtin) and progress for each of the 39 districts.
 - **Achievements** (defined as data in `assets/achievements.json`):
   - totals: 1 / 10 / 50 / 100 / 500 / 1000
@@ -33,12 +33,12 @@ The app is available in Turkish and English.
 
 ## Data
 
-On first launch the app loads in two stages:
+If the app ships with `assets/osm_mosques.json` (all of Istanbul's OSM mosques, made from a backup export), the first launch needs no download at all. Otherwise it loads in two stages:
 1. **Nearby first**: the mosques within 3 km of you. This takes seconds, and the map centres on you.
-2. **All of Istanbul in the background, one district at a time** (nearest first). Each district is a small query that busy servers rarely refuse, and it appears on the map as soon as it's done ("12/39 districts").
-   - Before each query the app asks the server's `/api/status` when its next query slot opens, and waits for it.
+2. **All of Istanbul in the background**, in one query that takes the server a few minutes. (v0.4 tried one query per district; that was far slower in practice and was reverted.)
+   - Before each attempt the app asks the server's `/api/status` when its next query slot opens, and waits for it.
    - This runs as a WorkManager job, so it continues if the app is closed, waits for a connection, and retries with backoff.
-   - A retry resumes from the next district instead of starting over. While retries remain, the app shows a calm "retrying automatically" note instead of an error.
+   - While retries remain, the app shows a calm "retrying automatically" note instead of an error.
 
 The data comes from the OpenStreetMap Overpass API. It merges them with the curated list in
 `app/src/main/assets/seed_mosques.json`, which holds the **Meşhur 50**: the 50 best-known mosques, with history. Curated mosques keep stable ids, so refreshing the data never breaks your

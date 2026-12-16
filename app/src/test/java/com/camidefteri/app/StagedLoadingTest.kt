@@ -3,7 +3,10 @@ package com.camidefteri.app
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.camidefteri.app.data.BackupMosque
+import com.camidefteri.app.data.BundledMosqueFile
 import com.camidefteri.app.data.MosqueRepository
+import com.camidefteri.app.data.SyncState
 import com.camidefteri.app.data.OverpassClient
 import com.camidefteri.app.data.db.AppDatabase
 import com.camidefteri.app.data.db.CheckInEntity
@@ -117,70 +120,79 @@ class StagedLoadingTest {
         } + "]}"
     )
 
-    @Test
-    fun fullSyncGoesDistrictByDistrictNearestFirstAndResumesAfterFailure() = runBlocking {
-        val repo = repo()
-        repo.ensureSeeded()
-        var uskudarFails = true
-        fake.route = { q ->
-            when {
-                q.contains("out tags center") -> districtsJsonBig()
-                q.contains("area(id:3600000001)") -> mosquesJson(Triple(10, "Fatih Mahalle Camii", 41.01 to 28.94))
-                q.contains("area(id:3600000002)") ->
-                    if (uskudarFails) MockResponse().setResponseCode(429)
-                    else mosquesJson(Triple(20, "Üsküdar Mahalle Camii", 41.02 to 29.04))
-                else -> mosquesJson()
-            }
+    /** A full-download answer: Fatih with [extra] mosques plus 100 filler mosques in "District 05". */
+    private fun fullJson(vararg extra: Triple<Long, String, Pair<Double, Double>>): MockResponse {
+        val els = mutableListOf("""{"type":"area","id":3600000001,"tags":{"name":"Fatih"}}""")
+        extra.forEach { (id, name, p) ->
+            els += """{"type":"node","id":$id,"lat":${p.first},"lon":${p.second},"tags":{"name":"$name"}}"""
         }
-        // User is in Fatih: Fatih first, then Üsküdar.
-        repo.syncNearby(41.01, 28.95) // stores the origin (nearby answer: no mosques)
-        assertTrue(!repo.syncFromOsm(willRetry = true))
-        assertTrue(repo.syncState.value is com.camidefteri.app.data.SyncState.Retrying)
-        assertTrue("Fatih saved before the failure", repo.mosques.first().any { it.id == "osm:n10" && it.district == "Fatih" })
-        val firstOrder = fake.queries.filter { it.contains("area(id:") }.map { Regex("area\\(id:36000000(\\d+)").find(it)!!.groupValues[1] }
-        assertEquals("01", firstOrder.first())
-
-        uskudarFails = false
-        fake.queries.clear()
-        assertTrue(repo.syncFromOsm())
-        val secondRun = fake.queries.filter { it.contains("area(id:") }
-        assertTrue("Fatih not downloaded again", secondRun.none { it.contains("area(id:3600000001)") })
-        assertTrue(repo.mosques.first().any { it.id == "osm:n20" && it.district == "Üsküdar" })
-        assertTrue(!repo.needsInitialSync())
+        els += """{"type":"area","id":3600000005,"tags":{"name":"District 05"}}"""
+        for (i in 1000..1099) {
+            els += """{"type":"node","id":$i,"lat":${41.1 + (i - 1000) / 500.0},"lon":28.5,"tags":{"name":"Filler $i"}}"""
+        }
+        return MockResponse().setBody("{\"elements\":[" + els.joinToString(",") + "]}")
     }
 
     @Test
-    fun districtRefreshRemovesMosquesDeletedFromOsmButKeepsVisitedOnes() = runBlocking {
+    fun busyFullSyncShowsRetryingThenReplacesDataButKeepsVisitedMosques() = runBlocking {
         db.mosqueDao().upsertAll(listOf(
-            MosqueEntity("osm:n90", "Gone", 41.0, 28.9, "District 05", "EU", osmId = "osm:n90"),
-            MosqueEntity("osm:n91", "Gone but visited", 41.0, 28.9, "District 05", "EU", osmId = "osm:n91"),
+            MosqueEntity("osm:n90", "Gone", 41.0, 28.9, "Fatih", "EU", osmId = "osm:n90"),
+            MosqueEntity("osm:n91", "Gone but visited", 41.0, 28.9, "Fatih", "EU", osmId = "osm:n91"),
         ))
         db.checkInDao().insert(CheckInEntity(mosqueId = "osm:n91", type = CheckInType.VISIT, timestamp = 1, verified = true))
         val repo = repo()
         repo.ensureSeeded()
-        fake.route = { q ->
-            when {
-                q.contains("out tags center") -> districtsJsonBig()
-                q.contains("area(id:3600000005)") -> mosquesJson(Triple(92, "New", 41.0 to 28.9))
-                else -> mosquesJson()
-            }
-        }
-        assertTrue(repo.syncFromOsm())
-        val ids = repo.mosques.first().map { it.id }.toSet()
-        assertTrue("osm:n92" in ids)
-        assertTrue("osm:n91" in ids)
-        assertTrue("osm:n90" !in ids)
+        fake.enqueue(MockResponse().setResponseCode(429))
+        assertTrue(!repo.syncFromOsm(willRetry = true))
+        assertTrue(repo.syncState.value is SyncState.Retrying)
+
+        fake.enqueue(fullJson(Triple(10, "Fatih Mahalle Camii", 41.01 to 28.94)))
+        val ok = repo.syncFromOsm()
+        assertTrue(repo.lastSyncError ?: "", ok)
+        assertEquals("one query per attempt", 2, fake.queries.size)
+        val all = repo.mosques.first().associateBy { it.id }
+        assertEquals("Fatih", all["osm:n10"]?.district)
+        assertTrue("osm:n91" in all)
+        assertTrue("osm:n90" !in all)
+        assertTrue(!repo.needsInitialSync())
     }
 
-    /** 32 districts: Fatih and Üsküdar plus "District NN" placeholders far away. */
-    private fun districtsJsonBig(): MockResponse {
-        val list = mutableListOf(
-            """{"type":"relation","id":1,"center":{"lat":41.01,"lon":28.95},"tags":{"name":"Fatih"}}""",
-            """{"type":"relation","id":2,"center":{"lat":41.02,"lon":29.03},"tags":{"name":"Üsküdar"}}""",
+    @Test
+    fun bundledDataFillsTheMapWithoutDownloading() = runBlocking {
+        val bundle = BundledMosqueFile(
+            generatedAt = 1_700_000_000_000,
+            mosques = listOf(
+                BackupMosque("osm:w1", "Süleymaniye Camii", 41.0163, 28.9641, "Fatih"),
+                BackupMosque("osm:n5", "Mahalle Camii", 41.05, 29.02, "Üsküdar"),
+            ),
         )
-        for (i in 3..32) {
-            list += """{"type":"relation","id":$i,"center":{"lat":${41.5 + i / 100.0},"lon":28.5},"tags":{"name":"District ${"%02d".format(i)}"}}"""
-        }
-        return MockResponse().setBody("{\"elements\":[" + list.joinToString(",") + "]}")
+        val repo = MosqueRepository(context, db, OverpassClient(endpoints = listOf(fake.url), retryDelaysMs = emptyList())) { bundle }
+        repo.ensureSeeded()
+        val all = repo.mosques.first().associateBy { it.id }
+        assertEquals(51, all.size)
+        assertEquals("osm:w1", all["suleymaniye"]?.osmId)
+        assertEquals("Üsküdar", all["osm:n5"]?.district)
+        assertTrue("no download needed", !repo.needsInitialSync())
+        assertEquals(0, fake.queries.size)
+    }
+
+    @Test
+    fun backupCarriesMosquesSoARestoreWorksOffline() = runBlocking {
+        val repo = repo()
+        repo.ensureSeeded()
+        fake.enqueue(fullJson(Triple(10, "Fatih Mahalle Camii", 41.01 to 28.94)))
+        assertTrue(repo.syncFromOsm())
+        repo.addCheckIn(repo.mosques.first().first { it.id == "osm:n10" }, CheckInType.VISIT, null, null, null, null, verified = true)
+        val text = repo.exportBackup()
+
+        val fresh = AppDatabase.create(context, name = null)
+        context.getSharedPreferences("cami_defteri", Context.MODE_PRIVATE).edit().clear().commit()
+        val repo2 = MosqueRepository(context, fresh, OverpassClient(endpoints = listOf(fake.url), retryDelaysMs = emptyList()))
+        repo2.ensureSeeded()
+        assertEquals(1, repo2.importBackup(text))
+        val restored = repo2.mosques.first().associateBy { it.id }
+        assertEquals("Fatih", restored["osm:n10"]?.district)
+        assertTrue(restored.size > 100)
+        fresh.close()
     }
 }

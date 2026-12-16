@@ -32,40 +32,35 @@ class OverpassException(val kind: OverpassFailure, message: String) : IOExceptio
 
 /**
  * Downloads named mosques in Istanbul from the OpenStreetMap Overpass API: around a
- * point (fast first load) or one district (admin_level=6) at a time.
+ * point (fast first load) or the whole province, grouped by district (admin_level=6).
  *
  * Public Overpass servers are often busy or broken. They return HTTP 429/504 when busy,
  * and some answer HTTP 200 with an HTML error page or a truncated JSON with a "remark".
  * Each response is checked, busy servers are retried with backoff, and the next server
  * is tried after that.
  */
-/** An Istanbul district (admin_level=6 relation) and its centre, for ordering by distance. */
-data class DistrictInfo(val relId: Long, val name: String, val lat: Double?, val lon: Double?)
-
 class OverpassClient(
     private val http: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(30, TimeUnit.SECONDS)
-        .readTimeout(180, TimeUnit.SECONDS)
-        .callTimeout(200, TimeUnit.SECONDS)
+        .readTimeout(300, TimeUnit.SECONDS)
+        .callTimeout(360, TimeUnit.SECONDS)
         .build(),
     private val endpoints: List<String> = DEFAULT_ENDPOINTS,
-    private val retryDelaysMs: List<Long> = listOf(5_000, 15_000, 30_000),
+    private val retryDelaysMs: List<Long> = listOf(15_000, 45_000, 90_000),
     /** Longest wait for a free query slot announced by /api/status. */
     private val maxSlotWaitMs: Long = 60_000,
 ) {
-    /** The districts of Istanbul (cheap: tags and centres only). */
-    suspend fun fetchDistricts(): List<DistrictInfo> = withEndpoints(retryDelaysMs) { url ->
-        parseDistricts(download(url, DISTRICTS_QUERY))
-    }
-
-    /** The mosques of one district. Small queries like this are rarely refused by busy servers. */
-    suspend fun fetchDistrict(d: DistrictInfo): List<OsmMosque> = withEndpoints(retryDelaysMs) { url ->
-        parse(download(url, districtQuery(d.relId))).map { it.copy(district = d.name) }
+    /**
+     * Every named mosque in Istanbul, with its district. One query that takes the server a
+     * few minutes; this proved far faster overall than one query per district.
+     */
+    suspend fun fetchIstanbulMosques(): List<OsmMosque> = withEndpoints(retryDelaysMs) { url ->
+        parse(download(url, FULL_QUERY))
     }
 
     /**
      * Fast first load: only the mosques within [radiusMeters] of a point. These come
-     * without a district; the district download fills it in later.
+     * without a district; the full download fills it in later.
      */
     suspend fun fetchNearby(lat: Double, lon: Double, radiusMeters: Int = NEARBY_RADIUS_M): List<OsmMosque> =
         withEndpoints(retryDelaysMs.take(1)) { url -> parse(download(url, nearbyQuery(lat, lon, radiusMeters))) }
@@ -144,7 +139,7 @@ class OverpassClient(
             "https://overpass.kumi.systems/api/interpreter",
         )
 
-        const val USER_AGENT = "CamiDefteri/0.4 (Android app)"
+        const val USER_AGENT = "CamiDefteri/0.5 (Android app)"
 
         private const val ISTANBUL =
             "area[\"name\"=\"İstanbul\"][\"admin_level\"=\"4\"][\"boundary\"=\"administrative\"]->.ist;"
@@ -152,47 +147,20 @@ class OverpassClient(
         private const val MOSQUE_FILTER =
             "nwr[\"amenity\"=\"place_of_worship\"][\"religion\"=\"muslim\"][\"name\"]"
 
-        /** District relations touching Istanbul, with their centres. Neighbouring provinces' districts are dropped later (no mosques inside Istanbul). */
-        val DISTRICTS_QUERY =
-            "[out:json][timeout:60];$ISTANBUL" +
-                "rel(area.ist)[\"boundary\"=\"administrative\"][\"admin_level\"=\"6\"];out tags center;"
-
-        /** Small, cheap query: modest timeout and memory so busy servers still accept it. */
-        fun districtQuery(relId: Long): String =
-            "[out:json][timeout:90][maxsize:134217728];$ISTANBUL" +
-                "area(id:${AREA_ID_OFFSET + relId})->.d;" +
-                "$MOSQUE_FILTER(area.d)(area.ist);out center tags;"
-
-        private const val AREA_ID_OFFSET = 3_600_000_000L
+        /**
+         * For every district, the query first outputs the district area itself, then the
+         * mosques inside it. The parser walks the elements in order and remembers the
+         * current district.
+         */
+        val FULL_QUERY = "[out:json][timeout:300];$ISTANBUL" +
+            "rel(area.ist)[\"boundary\"=\"administrative\"][\"admin_level\"=\"6\"];" +
+            "map_to_area->.districts;" +
+            "foreach.districts->.d(.d out tags;$MOSQUE_FILTER(area.d)(area.ist);out center tags;);"
 
         /** Parses "Slot available after: ..., in 12 seconds." / "2 slots available now." */
         fun slotWaitSeconds(status: String): Int? {
             if (Regex("""\d+ slots? available now""").containsMatchIn(status)) return 0
             return Regex("""in (\d+) seconds""").findAll(status).map { it.groupValues[1].toInt() }.minOrNull()
-        }
-
-        fun parseDistricts(body: String): List<DistrictInfo> {
-            val trimmed = body.trimStart()
-            if (!trimmed.startsWith("{")) {
-                throw OverpassException(OverpassFailure.SERVER, "invalid response: " + (htmlError(trimmed) ?: trimmed.take(80)))
-            }
-            val root = try { json.parseToJsonElement(trimmed).jsonObject } catch (e: Exception) {
-                throw OverpassException(OverpassFailure.SERVER, "invalid JSON")
-            }
-            checkRemark(root)
-            val elements = root["elements"]?.jsonArray ?: throw OverpassException(OverpassFailure.SERVER, "no elements")
-            return elements.mapNotNull { el ->
-                val o = el.jsonObject
-                val id = o["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
-                val tags = o["tags"] as? JsonObject
-                val name = tags?.get("name")?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
-                val center = o["center"] as? JsonObject
-                DistrictInfo(
-                    id, name,
-                    center?.get("lat")?.jsonPrimitive?.doubleOrNull,
-                    center?.get("lon")?.jsonPrimitive?.doubleOrNull,
-                )
-            }
         }
 
         /** A timeout or out-of-memory during the query yields partial data plus a remark. */

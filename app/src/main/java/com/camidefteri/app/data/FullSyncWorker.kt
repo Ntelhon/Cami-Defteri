@@ -32,7 +32,7 @@ class FullSyncWorker(context: Context, params: WorkerParameters) : CoroutineWork
         fun enqueue(context: Context, force: Boolean = false) {
             val request = OneTimeWorkRequestBuilder<FullSyncWorker>()
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-                // 30 s, 1 min, 2 min, ... between attempts; each one resumes where the last stopped.
+                // 30 s, 1 min, 2 min, ... between attempts.
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
                 .build()
             WorkManager.getInstance(context).enqueueUniqueWork(

@@ -30,10 +30,9 @@ enum class SyncPhase { NEARBY, FULL }
 
 sealed interface SyncState {
     data object Idle : SyncState
-    /** [done]/[total]: districts downloaded so far in the FULL phase. */
-    data class Running(val phase: SyncPhase, val done: Int = 0, val total: Int = 0) : SyncState
+    data class Running(val phase: SyncPhase) : SyncState
     /** Failed, but the background job will try again by itself: an info, not an error. */
-    data class Retrying(val kind: OverpassFailure, val done: Int, val total: Int) : SyncState
+    data class Retrying(val kind: OverpassFailure) : SyncState
     data class Done(val count: Int) : SyncState
     data class Failed(val kind: OverpassFailure, val detail: String) : SyncState
 }
@@ -42,6 +41,8 @@ class MosqueRepository(
     private val context: Context,
     private val db: AppDatabase,
     private val overpass: OverpassClient = OverpassClient(),
+    /** The mosque data shipped in the app; replaceable in tests. */
+    private val bundled: () -> BundledMosqueFile? = { BundledMosques.load(context) },
 ) {
     private val prefs = context.getSharedPreferences("cami_defteri", Context.MODE_PRIVATE)
     private val mosqueDao = db.mosqueDao()
@@ -89,6 +90,29 @@ class MosqueRepository(
             applyMerge(MosqueMerger.merge(seeds, local), deleteStale = false)
         }
         prefs.edit().putInt(KEY_SEED_VERSION, version).apply()
+        loadBundled(seeds)
+    }
+
+    /**
+     * Fills the map from the data shipped in the app, once per bundled version, unless a
+     * newer download already happened. Never deletes anything.
+     */
+    private suspend fun loadBundled(seeds: List<SeedMosque>) {
+        val bundle = bundled() ?: return
+        if (prefs.getLong(KEY_BUNDLE_VERSION, 0L) == bundle.generatedAt) return
+        if (lastSyncMillis < bundle.generatedAt) {
+            val withCheckIns = checkInDao.mosqueIdsWithCheckIns().toSet()
+            val osm = bundle.mosques.map { it.toOsm() }
+            applyMerge(MosqueMerger.merge(seeds, osm), deleteStale = false)
+            // Mosques the bundle knows better: drop quick-load rows without a district.
+            val ids = osm.map { it.osmId }.toSet()
+            val orphans = mosqueDao.getAll()
+                .filter { !it.curated && it.district == null && it.id !in ids && it.id !in withCheckIns }
+                .map { it.id }
+            orphans.chunked(500).forEach { mosqueDao.deleteByIds(it) }
+            prefs.edit().putLong(KEY_LAST_SYNC, bundle.generatedAt).apply()
+        }
+        prefs.edit().putLong(KEY_BUNDLE_VERSION, bundle.generatedAt).apply()
     }
 
     fun needsInitialSync(): Boolean = lastSyncMillis == 0L
@@ -98,7 +122,6 @@ class MosqueRepository(
     /** Quick first load: the mosques around [lat],[lon]. Never deletes anything. */
     suspend fun syncNearby(lat: Double, lon: Double) = syncMutex.withLock {
         _syncState.value = SyncState.Running(SyncPhase.NEARBY)
-        prefs.edit().putLong(KEY_ORIGIN_LAT, lat.toBits()).putLong(KEY_ORIGIN_LON, lon.toBits()).apply()
         try {
             val osm = overpass.fetchNearby(lat, lon)
             // Don't overwrite rows that already have a district from an earlier full download.
@@ -114,42 +137,26 @@ class MosqueRepository(
     }
 
     /**
-     * Downloads all of Istanbul one district at a time, nearest district first. Each finished
-     * district is saved right away (the map fills in as it goes) and remembered, so a retry
-     * after a failure continues where it stopped instead of starting over.
+     * Downloads all of Istanbul in one query and replaces the OSM data with it (mosques
+     * with check-ins are always kept).
      *
      * [willRetry]: on failure, show a calm "retrying" state instead of an error.
-     * Returns true when every district is done.
      */
     suspend fun syncFromOsm(willRetry: Boolean = false): Boolean = syncMutex.withLock {
-        val done = prefs.getStringSet(KEY_DONE_DISTRICTS, emptySet())!!.toMutableSet()
-        var total = 0
         _syncState.value = SyncState.Running(SyncPhase.FULL)
         try {
-            val seeds = SeedLoader.load(context)
-            val (oLat, oLon) = origin()
-            val districts = overpass.fetchDistricts()
-                .sortedBy { d -> if (d.lat == null || d.lon == null) Double.MAX_VALUE else Geo.distanceMeters(oLat, oLon, d.lat, d.lon) }
-            if (districts.size < 30) throw OverpassException(OverpassFailure.SERVER, "only ${districts.size} districts found")
-            total = districts.size
-            for (d in districts) {
-                if (d.name in done) continue
-                _syncState.value = SyncState.Running(SyncPhase.FULL, done.size, total)
-                val osm = overpass.fetchDistrict(d)
-                if (osm.isNotEmpty()) applyDistrict(seeds, d.name, osm)
-                done += d.name
-                prefs.edit().putStringSet(KEY_DONE_DISTRICTS, done.toSet()).apply()
-            }
-            // Leftovers from the quick nearby load that no district claimed (outside Istanbul).
-            removeOrphans()
-            prefs.edit().putLong(KEY_LAST_SYNC, System.currentTimeMillis()).remove(KEY_DONE_DISTRICTS).apply()
+            val osm = overpass.fetchIstanbulMosques()
+            if (osm.size < 100) throw OverpassException(OverpassFailure.SERVER, "only ${osm.size} mosques returned")
+            val merged = MosqueMerger.merge(SeedLoader.load(context), osm)
+            applyMerge(merged, deleteStale = true)
+            prefs.edit().putLong(KEY_LAST_SYNC, System.currentTimeMillis()).apply()
+            lastSyncError = null
             _syncState.value = SyncState.Done(mosqueDao.count())
             true
         } catch (e: Exception) {
             val kind = (e as? OverpassException)?.kind ?: OverpassFailure.SERVER
             val detail = e.message ?: e.javaClass.simpleName
-            _syncState.value = if (willRetry) SyncState.Retrying(kind, done.size, total)
-            else SyncState.Failed(kind, detail)
+            _syncState.value = if (willRetry) SyncState.Retrying(kind) else SyncState.Failed(kind, detail)
             lastSyncError = detail
             false
         }
@@ -158,29 +165,6 @@ class MosqueRepository(
     /** Technical detail of the last failed download, for Settings. */
     var lastSyncError: String? = null
         private set
-
-    /** Saves one district: merges with the curated list and drops mosques no longer on the map there. */
-    private suspend fun applyDistrict(seeds: List<SeedMosque>, district: String, osm: List<OsmMosque>) {
-        val merged = MosqueMerger.merge(seeds, osm)
-        applyMerge(merged, deleteStale = false)
-        val fresh = merged.map { it.id }.toSet()
-        val keep = checkInDao.mosqueIdsWithCheckIns().toSet()
-        val stale = mosqueDao.getAll().filter {
-            !it.curated && it.district == district && it.id !in fresh && it.id !in keep
-        }.map { it.id }
-        stale.chunked(500).forEach { mosqueDao.deleteByIds(it) }
-    }
-
-    private suspend fun removeOrphans() {
-        val keep = checkInDao.mosqueIdsWithCheckIns().toSet()
-        val orphans = mosqueDao.getAll().filter { !it.curated && it.district == null && it.id !in keep }.map { it.id }
-        orphans.chunked(500).forEach { mosqueDao.deleteByIds(it) }
-    }
-
-    /** Where the user was at the first load; districts are downloaded nearest first. */
-    private fun origin(): Pair<Double, Double> =
-        Double.fromBits(prefs.getLong(KEY_ORIGIN_LAT, DEFAULT_LAT.toBits())) to
-            Double.fromBits(prefs.getLong(KEY_ORIGIN_LON, DEFAULT_LON.toBits()))
 
     /**
      * Writes merged mosques. A curated mosque that absorbs an OSM row takes over its
@@ -290,6 +274,7 @@ class MosqueRepository(
             checkIns = checkInDao.getAllIncludingDeleted().map(BackupCheckIn::from),
             notes = noteDao.getAll().map { BackupNote(it.mosqueId, it.text, it.updatedAt) },
             achievements = achievementDao.getAll().map { BackupAchievement(it.id, it.unlockedAt) },
+            mosques = mosqueDao.getAll().mapNotNull(BackupMosque::from),
         ),
     )
 
@@ -298,6 +283,10 @@ class MosqueRepository(
         val backup = BackupFile.json.decodeFromString(BackupFile.serializer(), text)
         require(backup.format == BackupFile.FORMAT) { "not a Cami Defteri backup" }
         var added = 0
+        // Mosques first, so restored check-ins point at rows that exist.
+        if (backup.mosques.isNotEmpty()) {
+            applyMerge(MosqueMerger.merge(SeedLoader.load(context), backup.mosques.map { it.toOsm() }), deleteStale = false)
+        }
         db.withTransaction {
             val existing = checkInDao.getAllIncludingDeleted().map { it.uid }.toSet()
             val fresh = backup.checkIns.filter { it.uid !in existing }.map { it.toEntity() }
@@ -318,9 +307,7 @@ class MosqueRepository(
         private const val KEY_SEED_VERSION = "seed_version"
         private const val KEY_GOAL = "goal"
         const val DEFAULT_GOAL = "curated"
-        private const val KEY_DONE_DISTRICTS = "sync_done_districts"
-        private const val KEY_ORIGIN_LAT = "origin_lat"
-        private const val KEY_ORIGIN_LON = "origin_lon"
+        private const val KEY_BUNDLE_VERSION = "bundle_version"
         /** Historic peninsula, used when the user's location is unknown. */
         const val DEFAULT_LAT = 41.0130
         const val DEFAULT_LON = 28.9680

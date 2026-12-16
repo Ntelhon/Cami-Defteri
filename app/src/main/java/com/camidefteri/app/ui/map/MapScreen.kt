@@ -347,7 +347,6 @@ private fun SyncBanner(state: SyncState, mosqueCount: Int, onRetry: () -> Unit, 
                 Text(
                     when {
                         state.phase == SyncPhase.NEARBY -> stringResource(R.string.sync_nearby)
-                        state.total > 0 -> stringResource(R.string.sync_full_progress, state.done, state.total)
                         else -> stringResource(R.string.sync_full, mosqueCount)
                     },
                     style = MaterialTheme.typography.bodySmall,
@@ -360,8 +359,7 @@ private fun SyncBanner(state: SyncState, mosqueCount: Int, onRetry: () -> Unit, 
                 Text("⏳", style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    if (state.total > 0) stringResource(R.string.sync_retrying, state.done, state.total)
-                    else stringResource(R.string.sync_retrying_plain),
+                    stringResource(R.string.sync_retrying_plain),
                     Modifier.weight(1f).padding(vertical = 8.dp),
                     style = MaterialTheme.typography.bodySmall,
                 )

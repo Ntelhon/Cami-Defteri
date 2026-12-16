@@ -120,7 +120,7 @@
     <string name="photo_failed">Fotoğraf eklenemedi.</string>
 
     <string name="backup_title">Yedekleme</string>
-    <string name="backup_body">Verilerin yalnızca bu telefonda saklanıyor. Bir yedek dosyası dışa aktar ve güvenli bir yerde sakla. Dosyada girişlerin, notların ve başarımların var. Fotoğraflar dahil değil.</string>
+    <string name="backup_body">Verilerin yalnızca bu telefonda saklanıyor. Bir yedek dosyası dışa aktar ve güvenli bir yerde sakla. Dosyada girişlerin, notların, başarımların ve indirilen cami listesi var. Fotoğraflar dahil değil.</string>
     <string name="backup_export">Yedeği dışa aktar</string>
     <string name="backup_import">Yedeği içe aktar</string>
     <string name="backup_exported">Yedek kaydedildi.</string>
@@ -139,7 +139,5 @@
     <string name="sync_nearby">Çevrendeki camiler yükleniyor…</string>
     <string name="sync_full">Tüm İstanbul camileri arka planda yükleniyor (%1$d hazır)…</string>
 
-    <string name="sync_full_progress">Tüm İstanbul yükleniyor: %1$d/%2$d ilçe…</string>
-    <string name="sync_retrying">Sunucular meşgul, otomatik tekrar denenecek (%1$d/%2$d ilçe hazır)…</string>
     <string name="sync_retrying_plain">Sunucular meşgul, otomatik tekrar denenecek…</string>
 </resources>

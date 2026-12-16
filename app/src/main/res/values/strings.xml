@@ -135,7 +135,7 @@
 
     <!-- Backup -->
     <string name="backup_title">Backup</string>
-    <string name="backup_body">Your data is stored only on this phone. Export a backup file and keep it somewhere safe. It holds your check-ins, notes and achievements. Photos are not included.</string>
+    <string name="backup_body">Your data is stored only on this phone. Export a backup file and keep it somewhere safe. It holds your check-ins, notes, achievements and the downloaded mosque list. Photos are not included.</string>
     <string name="backup_export">Export backup</string>
     <string name="backup_import">Import backup</string>
     <string name="backup_exported">Backup saved.</string>
@@ -155,7 +155,5 @@
     <string name="sync_nearby">Loading mosques around you…</string>
     <string name="sync_full">Loading all Istanbul mosques in the background (%1$d ready)…</string>
 
-    <string name="sync_full_progress">Loading all of Istanbul: %1$d/%2$d districts…</string>
-    <string name="sync_retrying">Servers are busy. Retrying automatically (%1$d/%2$d districts ready)…</string>
     <string name="sync_retrying_plain">Servers are busy. Retrying automatically…</string>
 </resources>
