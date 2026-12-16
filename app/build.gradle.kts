@@ -6,6 +6,12 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// Friends leaderboard: Firebase is switched on only when app/google-services.json exists
+// (see FIREBASE.md). Without it the app builds and works, minus the online leaderboard.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "com.camidefteri.app"
     compileSdk = 35
@@ -14,8 +20,19 @@ android {
         applicationId = "com.camidefteri.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.6.0"
+        versionCode = 8
+        versionName = "0.7.0"
+    }
+
+    // A fixed debug key, so every build (from any machine) installs over the previous one
+    // and keeps the SHA-1 registered in Firebase. Release builds will use a private key.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {
@@ -82,6 +99,13 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.work.runtime)
     implementation(libs.androidx.exifinterface)
+
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services)
+    implementation(libs.googleid)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

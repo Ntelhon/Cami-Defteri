@@ -9,6 +9,7 @@ import com.camidefteri.app.data.SyncState
 import com.camidefteri.app.domain.AchievementProgress
 import com.camidefteri.app.domain.Goal
 import com.camidefteri.app.domain.MosqueWithStatus
+import com.camidefteri.app.domain.ProfileStats
 import com.camidefteri.app.domain.withStatus
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,11 +17,13 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** Shared state for the top-level screens (map, collection, achievements, settings). */
+@OptIn(kotlinx.coroutines.FlowPreview::class)
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val container = app as CamiDefteriApp
     val repository = container.repository
@@ -34,6 +37,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         repository.achievements.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val syncState: StateFlow<SyncState> = repository.syncState
+
+    val social = container.social
+
+    /** Numbers for the share card and the friends leaderboard. */
+    val stats: StateFlow<ProfileStats> =
+        combine(repository.mosques, repository.checkIns, repository.achievements) { ms, cs, ach ->
+            ProfileStats.compute(ms, cs, ach.count { it.second != null })
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, ProfileStats.compute(emptyList(), emptyList(), 0))
 
     private val _goal = MutableStateFlow(Goal.parse(repository.goal))
     val goal: StateFlow<Goal> = _goal.asStateFlow()
@@ -63,6 +74,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 FullSyncWorker.enqueue(getApplication())
             }
             repository.recordNewUnlocks()
+        }
+        viewModelScope.launch {
+            social.restore()
+            // Keep the leaderboard current: upload the summary a few seconds after it changes.
+            stats.debounce(3_000).collect { if (social.signedIn) social.publish(it) }
         }
     }
 

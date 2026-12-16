@@ -156,4 +156,52 @@
     <string name="sync_full">Loading all Istanbul mosques in the background (%1$d ready)…</string>
 
     <string name="sync_retrying_plain">Servers are busy. Retrying automatically…</string>
+
+    <!-- Friends and sharing -->
+    <string name="nav_badges">Badges</string>
+    <string name="nav_friends">Friends</string>
+    <string name="friends_title">Friends</string>
+    <string name="share_card_title">Share card</string>
+    <string name="share_card_body">A picture of your numbers for WhatsApp or Instagram. Works offline.</string>
+    <string name="share_card_button">Share</string>
+    <string name="share_card_big_label">mosques in my notebook</string>
+    <string name="share_card_districts">districts complete</string>
+    <string name="share_card_achievements">badges</string>
+    <string name="share_card_month">this month</string>
+    <string name="share_card_verified">%1$d verified at the mosque</string>
+    <string name="share_card_city">Istanbul</string>
+    <string name="share_text">My Cami Defteri: %1$d mosques, Famous 50 %2$d/50.</string>
+    <string name="lb_title">Friends leaderboard</string>
+    <string name="lb_not_configured">The online leaderboard isn\'t switched on in this build yet. The share card works without it.</string>
+    <string name="lb_signin_body">Sign in with Google to compare with friends. Only your nickname and numbers are shared: no places, times or photos.</string>
+    <string name="lb_signin">Sign in with Google</string>
+    <string name="lb_rule">Only check-ins made at the mosque count. Past visits added by hand stay in your notebook.</string>
+    <string name="lb_my_code">Your friend code</string>
+    <string name="lb_invite">Invite</string>
+    <string name="lb_invite_text">Let\'s compare mosque visits on Cami Defteri! My friend code: %1$s</string>
+    <string name="lb_copied">Code copied</string>
+    <string name="lb_add_hint">Friend\'s code</string>
+    <string name="lb_add">Add</string>
+    <string name="lb_added">%1$s added</string>
+    <string name="lb_sort_total">Total</string>
+    <string name="lb_sort_month">This month</string>
+    <string name="lb_sort_famous">Famous 50</string>
+    <string name="lb_sort_districts">Districts</string>
+    <string name="lb_you">you</string>
+    <string name="lb_empty">No friends yet. Share your code, or add a friend\'s.</string>
+    <string name="lb_refresh">Refresh</string>
+    <string name="lb_rename">Change nickname</string>
+    <string name="lb_nickname">Nickname</string>
+    <string name="lb_save">Save</string>
+    <string name="lb_cancel">Cancel</string>
+    <string name="lb_remove_friend">Remove %1$s?</string>
+    <string name="lb_remove">Remove</string>
+    <string name="lb_sign_out">Sign out</string>
+    <string name="lb_delete_account">Delete account</string>
+    <string name="lb_delete_confirm">Your nickname, friend code, friend list and numbers will be deleted from the server. Your notebook on this phone stays.</string>
+    <string name="lb_delete">Delete</string>
+    <string name="lb_err_network">No connection. Try again.</string>
+    <string name="lb_err_code">No one has this code.</string>
+    <string name="lb_err_own">That\'s your own code.</string>
+    <string name="lb_err_other">Something went wrong. Try again.</string>
 </resources>

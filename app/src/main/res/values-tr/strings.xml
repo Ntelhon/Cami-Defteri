@@ -140,4 +140,52 @@
     <string name="sync_full">Tüm İstanbul camileri arka planda yükleniyor (%1$d hazır)…</string>
 
     <string name="sync_retrying_plain">Sunucular meşgul, otomatik tekrar denenecek…</string>
+
+    <!-- Friends and sharing -->
+    <string name="nav_badges">Rozetler</string>
+    <string name="nav_friends">Arkadaşlar</string>
+    <string name="friends_title">Arkadaşlar</string>
+    <string name="share_card_title">Paylaşım kartı</string>
+    <string name="share_card_body">Sayılarının WhatsApp veya Instagram için şık bir görseli. İnternetsiz de çalışır.</string>
+    <string name="share_card_button">Paylaş</string>
+    <string name="share_card_big_label">cami defterimde</string>
+    <string name="share_card_districts">ilçe tamam</string>
+    <string name="share_card_achievements">rozet</string>
+    <string name="share_card_month">bu ay</string>
+    <string name="share_card_verified">%1$d tanesi camide doğrulandı</string>
+    <string name="share_card_city">İstanbul</string>
+    <string name="share_text">Cami Defterim: %1$d cami, Meşhur 50\'de %2$d/50.</string>
+    <string name="lb_title">Arkadaş sıralaması</string>
+    <string name="lb_not_configured">Çevrimiçi sıralama bu sürümde henüz açık değil. Paylaşım kartı onsuz da çalışır.</string>
+    <string name="lb_signin_body">Arkadaşlarınla karşılaştırmak için Google ile giriş yap. Sadece takma adın ve sayıların paylaşılır: yer, saat ya da fotoğraf paylaşılmaz.</string>
+    <string name="lb_signin">Google ile giriş yap</string>
+    <string name="lb_rule">Sadece camide yapılan girişler sayılır. Elle eklenen geçmiş ziyaretler defterinde kalır.</string>
+    <string name="lb_my_code">Arkadaş kodun</string>
+    <string name="lb_invite">Davet et</string>
+    <string name="lb_invite_text">Cami Defteri\'nde cami ziyaretlerimizi karşılaştıralım! Arkadaş kodum: %1$s</string>
+    <string name="lb_copied">Kod kopyalandı</string>
+    <string name="lb_add_hint">Arkadaşının kodu</string>
+    <string name="lb_add">Ekle</string>
+    <string name="lb_added">%1$s eklendi</string>
+    <string name="lb_sort_total">Toplam</string>
+    <string name="lb_sort_month">Bu ay</string>
+    <string name="lb_sort_famous">Meşhur 50</string>
+    <string name="lb_sort_districts">İlçe</string>
+    <string name="lb_you">sen</string>
+    <string name="lb_empty">Henüz arkadaşın yok. Kodunu paylaş ya da bir arkadaşının kodunu ekle.</string>
+    <string name="lb_refresh">Yenile</string>
+    <string name="lb_rename">Takma adı değiştir</string>
+    <string name="lb_nickname">Takma ad</string>
+    <string name="lb_save">Kaydet</string>
+    <string name="lb_cancel">Vazgeç</string>
+    <string name="lb_remove_friend">%1$s çıkarılsın mı?</string>
+    <string name="lb_remove">Çıkar</string>
+    <string name="lb_sign_out">Çıkış yap</string>
+    <string name="lb_delete_account">Hesabı sil</string>
+    <string name="lb_delete_confirm">Takma adın, arkadaş kodun, arkadaş listen ve sayıların sunucudan silinir. Bu telefondaki defterin olduğu gibi kalır.</string>
+    <string name="lb_delete">Sil</string>
+    <string name="lb_err_network">Bağlantı yok. Tekrar dene.</string>
+    <string name="lb_err_code">Bu koda sahip kimse yok.</string>
+    <string name="lb_err_own">Bu senin kendi kodun.</string>
+    <string name="lb_err_other">Bir şeyler ters gitti. Tekrar dene.</string>
 </resources>

@@ -4,6 +4,7 @@ import android.app.Application
 import com.camidefteri.app.data.LocationHelper
 import com.camidefteri.app.data.MosqueRepository
 import com.camidefteri.app.data.db.AppDatabase
+import com.camidefteri.app.social.SocialRepository
 import org.maplibre.android.MapLibre
 
 class CamiDefteriApp : Application() {
@@ -11,11 +12,14 @@ class CamiDefteriApp : Application() {
         private set
     lateinit var location: LocationHelper
         private set
+    lateinit var social: SocialRepository
+        private set
 
     override fun onCreate() {
         super.onCreate()
         MapLibre.getInstance(this)
         repository = MosqueRepository(this, AppDatabase.create(this))
         location = LocationHelper(this)
+        social = SocialRepository(this)
     }
 }

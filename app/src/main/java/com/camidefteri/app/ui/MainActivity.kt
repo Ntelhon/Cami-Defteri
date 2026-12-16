@@ -8,6 +8,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Mosque
 import androidx.compose.material.icons.filled.Settings
@@ -34,6 +35,7 @@ import com.camidefteri.app.ui.achievements.AchievementsScreen
 import com.camidefteri.app.ui.collection.CollectionScreen
 import com.camidefteri.app.ui.collection.MosqueListScreen
 import com.camidefteri.app.ui.detail.MosqueDetailScreen
+import com.camidefteri.app.ui.friends.FriendsScreen
 import com.camidefteri.app.ui.map.MapScreen
 import com.camidefteri.app.ui.nearby.NearbyScreen
 import com.camidefteri.app.ui.settings.SettingsScreen
@@ -52,7 +54,8 @@ class MainActivity : AppCompatActivity() {
 private enum class Tab(val route: String, @param:StringRes val label: Int, val icon: ImageVector) {
     MAP("map", R.string.nav_map, Icons.Filled.Map),
     COLLECTION("collection", R.string.nav_collection, Icons.Filled.Mosque),
-    ACHIEVEMENTS("achievements", R.string.nav_achievements, Icons.Filled.EmojiEvents),
+    ACHIEVEMENTS("achievements", R.string.nav_badges, Icons.Filled.EmojiEvents),
+    FRIENDS("friends", R.string.nav_friends, Icons.Filled.Groups),
     SETTINGS("settings", R.string.nav_settings, Icons.Filled.Settings),
 }
 
@@ -79,7 +82,7 @@ private fun CamiDefteriNavHost() {
                                 }
                             },
                             icon = { Icon(tab.icon, null) },
-                            label = { Text(stringResource(tab.label)) },
+                            label = { Text(stringResource(tab.label), maxLines = 1, softWrap = false) },
                         )
                     }
                 }
@@ -95,6 +98,7 @@ private fun CamiDefteriNavHost() {
                 })
             }
             composable(Tab.ACHIEVEMENTS.route) { AchievementsScreen(vm) }
+            composable(Tab.FRIENDS.route) { FriendsScreen(vm) }
             composable(Tab.SETTINGS.route) { SettingsScreen(vm) }
             composable(
                 "list/{kind}/{value}",

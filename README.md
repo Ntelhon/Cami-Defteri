@@ -4,7 +4,7 @@ Collect the mosques of Istanbul. Every mosque is a pin on the map. Check in when
 visit or pray there, complete districts, and unlock achievements.
 The app is available in Turkish and English.
 
-## Features (v0.6)
+## Features (v0.7)
 
 - **Map** of Istanbul mosques. Uses free OpenStreetMap data with OpenFreeMap vector tiles, so no API key is needed.
   - Pins are clustered, and their colour shows status: grey = not visited, green = visited, gold = prayed. Famous mosques have larger pins.
@@ -19,6 +19,7 @@ The app is available in Turkish and English.
   - Manual check-ins and past visits fill the collection but don't count toward achievements.
   - Check-ins can be deleted. Achievements you already unlocked stay unlocked.
 - **Photos and notes** for each mosque. Take a photo or pick one from the gallery. Photos are stored privately and downscaled.
+- **Friends**: a share card (an image of your numbers for WhatsApp or Instagram; works offline) and a friends leaderboard (Google sign-in, friend codes; total, this month, Famous 50, districts). Only check-ins made at the mosque count, and only a summary is uploaded. The leaderboard needs Firebase: see [FIREBASE.md](FIREBASE.md).
 - **Backup**: export or import a JSON file with check-ins, notes, achievements and the downloaded mosque list, so a restore works offline. Photos are not included.
 - **Collection**: overall %, special collections (famous, Mimar Sinan, selâtin) and progress for each of the 39 districts.
 - **Achievements** (defined as data in `assets/achievements.json`):
