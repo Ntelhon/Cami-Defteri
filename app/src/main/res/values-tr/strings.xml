@@ -188,4 +188,5 @@
     <string name="lb_err_code">Bu koda sahip kimse yok.</string>
     <string name="lb_err_own">Bu senin kendi kodun.</string>
     <string name="lb_err_other">Bir şeyler ters gitti. Tekrar dene.</string>
+    <string name="settings_privacy">Gizlilik politikası</string>
 </resources>

@@ -204,4 +204,5 @@
     <string name="lb_err_code">No one has this code.</string>
     <string name="lb_err_own">That\'s your own code.</string>
     <string name="lb_err_other">Something went wrong. Try again.</string>
+    <string name="settings_privacy">Privacy policy</string>
 </resources>

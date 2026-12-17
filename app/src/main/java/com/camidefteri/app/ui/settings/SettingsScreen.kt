@@ -131,7 +131,13 @@ fun SettingsScreen(vm: MainViewModel) {
             Text(stringResource(R.string.settings_about_body), style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(8.dp))
             Text(stringResource(R.string.settings_attribution), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(8.dp))
+            val context = LocalContext.current
+            androidx.compose.material3.TextButton(
+                onClick = {
+                    context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(PRIVACY_URL)))
+                },
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+            ) { Text(stringResource(R.string.settings_privacy)) }
             Text(stringResource(R.string.settings_version, BuildConfigInfo.VERSION_NAME), style = MaterialTheme.typography.labelSmall)
         }
     }
@@ -195,3 +201,6 @@ private fun BackupCard(vm: MainViewModel) {
         message?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp)) }
     }
 }
+
+/** Public privacy policy (also linked from the Play Store listing). */
+const val PRIVACY_URL = "https://github.com/Ntelhon/Cami-Defteri/blob/main/PRIVACY.md"

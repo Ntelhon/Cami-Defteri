@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -14,14 +16,14 @@ if (file("google-services.json").exists()) {
 
 android {
     namespace = "com.camidefteri.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.camidefteri.app"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 9
-        versionName = "0.7.1"
+        targetSdk = 36
+        versionCode = 10
+        versionName = "1.0.0"
     }
 
     // A fixed debug key, so every build (from any machine) installs over the previous one
@@ -33,12 +35,33 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+        // Play upload key: kept out of git (release/keystore.properties). See RELEASE.md.
+        val props = rootProject.file("release/keystore.properties")
+        if (props.exists()) {
+            val p = Properties().apply { props.inputStream().use { load(it) } }
+            create("release") {
+                storeFile = rootProject.file("release/" + p.getProperty("storeFile").substringAfterLast('/'))
+                storePassword = p.getProperty("storePassword")
+                keyAlias = p.getProperty("keyAlias")
+                keyPassword = p.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // Shrinks code and resources: the Play download is much smaller than the debug APK.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = signingConfigs.findByName("release")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        // The release build signed with the debug key: installs over the test builds on a
+        // phone, to check the shrunk app before uploading it to Play.
+        create("staging") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
         }
     }
     compileOptions {
@@ -56,7 +79,8 @@ android {
     // Most phones need arm64-v8a; the universal APK works everywhere.
     splits {
         abi {
-            isEnable = true
+            // Play bundles split by CPU themselves; AGP refuses ABI splits when building one.
+            isEnable = gradle.startParameter.taskNames.none { it.contains("bundle", ignoreCase = true) }
             reset()
             include("arm64-v8a", "armeabi-v7a", "x86_64")
             isUniversalApk = true
@@ -64,6 +88,8 @@ android {
     }
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        // ./gradlew testDebugUnitTest --tests '*StoreGraphicsTest*' -PstoreDir=$PWD/store
+        unitTests.all { test -> project.findProperty("storeDir")?.let { test.systemProperty("storeDir", it) } }
     }
     androidResources {
         @Suppress("UnstableApiUsage")

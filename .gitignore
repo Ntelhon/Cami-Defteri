@@ -6,3 +6,10 @@ local.properties
 .kotlin/
 captures/
 *.apk
+
+# Release signing: never commit
+release/
+keystore.properties
+*.jks
+*.aab
+*-upload-key.zip
