@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "1047076495182",
+    "project_id": "cami-defteri",
+    "storage_bucket": "cami-defteri.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1047076495182:android:52b6ff2a269d969326481f",
+        "android_client_info": {
+          "package_name": "com.camidefteri.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1047076495182-5l795shlphfhh35vb1t476jq1ki4p8jt.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.camidefteri.app",
+            "certificate_hash": "ebe6b9295ca97482640a77ce9035505904e76d39"
+          }
+        },
+        {
+          "client_id": "1047076495182-au225184ptp34995a2phheqns0f6rdm2.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDTPMpQFgddOk1QXhImO_E4EzuwHXFoy_s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1047076495182-au225184ptp34995a2phheqns0f6rdm2.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
