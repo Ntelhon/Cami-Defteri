@@ -80,6 +80,10 @@ fun FriendsScreen(main: MainViewModel, vm: FriendsViewModel = viewModel()) {
     val loading by vm.loading.collectAsState()
     val sort by vm.sort.collectAsState()
     val message by vm.message.collectAsState()
+    val goalViews by vm.goalViews.collectAsState()
+    val notifications by vm.notifications.collectAsState()
+    val mosques by main.mosques.collectAsState()
+    var newGoal by remember { mutableStateOf(false) }
 
     LaunchedEffect(message) {
         message?.let {
@@ -143,8 +147,27 @@ fun FriendsScreen(main: MainViewModel, vm: FriendsViewModel = viewModel()) {
             items(sorted, key = { it.uid }) { e ->
                 LeaderboardRow(rank = sorted.indexOf(e) + 1, entry = e, value = sort.value(e), onRemove = { vm.removeFriend(e.uid) })
             }
+            item { NotificationToggle(notifications, vm::setNotifications) }
+            val friends = entries.filter { !it.isMe }
+            item { SharedGoalsHeader(canCreate = friends.isNotEmpty() && !loading, onNew = { newGoal = true }) }
+            if (goalViews.isEmpty()) {
+                item { Text(stringResource(R.string.sg_empty), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+            items(goalViews, key = { "goal-" + it.goal.id }) { g -> SharedGoalCard(g, onLeave = { vm.leaveGoal(g.goal) }) }
             item { AccountActions(vm, profile!!.name) }
         }
+    }
+    if (newGoal) {
+        val districts = remember(mosques) { mosques.mapNotNull { it.mosque.district }.toSortedSet().toList() }
+        NewGoalDialog(
+            friends = entries.filter { !it.isMe },
+            districts = districts,
+            onCreate = { type, district, target, period, friends ->
+                newGoal = false
+                vm.createGoal(type, district, target, period, friends)
+            },
+            onDismiss = { newGoal = false },
+        )
     }
 }
 

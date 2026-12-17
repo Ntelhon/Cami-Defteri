@@ -29,6 +29,11 @@ Arkadaşlarınla karşılaştırmak için Google ile giriş yaparsan:
   ilçe sayısı, rozet sayısı, bu ayki cami sayısı). Bu özet Google Firebase Firestore'da saklanır
   ve yalnızca kodunu bilen, giriş yapmış kullanıcılar tarafından görülebilir.
 - **Arkadaş listen**: kimi arkadaş olarak eklediğin.
+- **Ortak hedefler**: Bir ortak hedefe katılırsan, hedef süresince camide doğrulanmış girişlerin
+  arasından hedefe uyan camilerin listesi (ne zaman ya da nerede olduğun değil) hedefin
+  üyeleriyle paylaşılır. Hedeften ayrılınca bu liste silinir.
+- **Arkadaş bildirimleri**: Açarsan uygulama birkaç saatte bir arkadaşlarının sayılarına bakar ve
+  telefonunda bildirim gösterir. Bunun için ek veri gönderilmez.
 
 Hangi camiye ne zaman gittiğin, konumun, notların ve fotoğrafların sıralama için **gönderilmez**.
 
@@ -41,7 +46,7 @@ diğer kullanıcılar ve arkadaşların göremez. Yedeği kapatmak kopyayı silm
 
 ### Hesabı ve verileri silme
 - Uygulamada **Arkadaşlar → Hesabı sil**: takma adın, arkadaş kodun, arkadaş listen, sayıların,
-  bulut yedeğin ve Google girişin sunucudan hemen silinir. Telefondaki defterin olduğu gibi kalır.
+  bulut yedeğin, ortak hedeflerdeki katkın ve Google girişin sunucudan hemen silinir. Telefondaki defterin olduğu gibi kalır.
 - Uygulamaya erişemiyorsan silme isteğini aşağıdaki iletişim yolundan gönderebilirsin; 30 gün
   içinde silinir.
 - Uygulamayı kaldırmak telefondaki tüm verileri siler.
@@ -82,6 +87,11 @@ If you sign in with Google to compare with friends:
   complete, badges, mosques this month). Stored in Google Firebase Firestore and visible only to
   signed-in users who know your code.
 - **Your friend list**: whom you added as a friend.
+- **Shared goals**: If you join a shared goal, the list of mosques that count for it (from your
+  check-ins verified at the mosque during the goal; not when or where you were) is shared with the
+  goal's members. Leaving the goal deletes it.
+- **Friend notifications**: If you turn them on, the app checks your friends' numbers every few
+  hours and shows notifications on your phone. No extra data is sent for this.
 
 Which mosques you visited and when, your location, notes and photos are **not** sent for the leaderboard.
 
@@ -95,7 +105,7 @@ account does.
 
 ### Deleting your account and data
 - In the app, **Friends → Delete account** immediately deletes your nickname, friend code, friend
-  list, numbers, cloud backup and Google sign-in from the server. Your notebook on the phone stays.
+  list, numbers, cloud backup, shared goal contributions and Google sign-in from the server. Your notebook on the phone stays.
 - If you can't use the app, send a deletion request through the contact below; it is handled
   within 30 days.
 - Uninstalling the app deletes all data on the phone.

@@ -17,7 +17,7 @@ service cloud.firestore {
       allow create, update: if isUser(uid)
         && request.resource.data.keys().hasOnly(
              ['name', 'code', 'mosques', 'famous50', 'districts', 'achievements',
-              'month', 'monthMosques', 'updatedAt'])
+              'month', 'monthMosques', 'week', 'weekMosques', 'lastBadge', 'lastBadgeAt', 'updatedAt'])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 24
@@ -26,6 +26,9 @@ service cloud.firestore {
         && (!('districts' in request.resource.data) || (count(request.resource.data.districts) && request.resource.data.districts <= 39))
         && (!('achievements' in request.resource.data) || count(request.resource.data.achievements))
         && (!('monthMosques' in request.resource.data) || count(request.resource.data.monthMosques))
+        && (!('weekMosques' in request.resource.data) || count(request.resource.data.weekMosques))
+        && (!('lastBadge' in request.resource.data) || request.resource.data.lastBadge == null
+            || (request.resource.data.lastBadge is string && request.resource.data.lastBadge.size() <= 64))
         // The friend code can be set once and never changed.
         && (resource == null || !('code' in resource.data) || request.resource.data.code == resource.data.code);
       allow delete: if isUser(uid);
@@ -47,6 +50,43 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['data', 'updatedAt', 'version'])
         && request.resource.data.data is bytes
         && request.resource.data.data.size() < 1000000;
+    }
+
+    // Shared goals: only members can see a goal and its progress.
+    match /goals/{goalId} {
+      function isMember() { return signedIn() && request.auth.uid in resource.data.members; }
+      function onlyMembersChange() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members']);
+      }
+
+      allow get, list: if isMember();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(
+             ['type', 'district', 'target', 'start', 'end', 'createdBy', 'members', 'createdAt'])
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.members is list
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() <= 10
+        && request.resource.data.type in ['district', 'famous50', 'count']
+        && request.resource.data.target is int && request.resource.data.target <= 3000
+        && request.resource.data.end > request.resource.data.start;
+      // The creator may change the member list; any member may remove only themselves.
+      allow update: if signedIn() && onlyMembersChange() && request.resource.data.members.size() <= 10 && (
+          request.auth.uid == resource.data.createdBy
+          || (request.auth.uid in resource.data.members
+              && request.resource.data.members.toSet()
+                   == resource.data.members.toSet().difference([request.auth.uid].toSet())));
+      allow delete: if signedIn() && request.auth.uid == resource.data.createdBy;
+
+      match /progress/{uid} {
+        function goal() { return get(/databases/$(database)/documents/goals/$(goalId)).data; }
+        allow read: if signedIn() && request.auth.uid in goal().members;
+        allow create, update: if isUser(uid) && request.auth.uid in goal().members
+          && request.resource.data.keys().hasOnly(['mosques', 'updatedAt'])
+          && request.resource.data.mosques is list
+          && request.resource.data.mosques.size() <= 3000;
+        allow delete: if isUser(uid) || (signedIn() && request.auth.uid == goal().createdBy);
+      }
     }
 
     // Friend codes: anyone signed in can look one up; only its owner can claim or drop it.

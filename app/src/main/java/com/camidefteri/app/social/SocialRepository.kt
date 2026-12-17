@@ -34,6 +34,10 @@ data class FriendEntry(
     /** Mosques this month; 0 if their last update was in an earlier month. */
     val monthMosques: Int,
     val isMe: Boolean,
+    /** Mosques this week; 0 if their last update was in an earlier week. */
+    val weekMosques: Int = 0,
+    val lastBadgeId: String? = null,
+    val lastBadgeAt: Long = 0,
 )
 
 data class MyProfile(val uid: String, val name: String, val code: String)
@@ -156,7 +160,7 @@ class SocialRepository(private val context: Context) {
     }
 
     /** The user and their friends, with their latest numbers. */
-    suspend fun leaderboard(currentMonth: String): List<FriendEntry> = wrap {
+    suspend fun leaderboard(currentMonth: String, currentWeek: String): List<FriendEntry> = wrap {
         val me = _profile.value ?: return@wrap emptyList()
         val friendIds = db.collection(USERS).document(me.uid).collection(FRIENDS).get().await().documents.map { it.id }
         val ids = (friendIds + me.uid).distinct()
@@ -174,6 +178,9 @@ class SocialRepository(private val context: Context) {
                     achievements = n("achievements"),
                     monthMosques = if (d.getString("month") == currentMonth) n("monthMosques") else 0,
                     isMe = d.id == me.uid,
+                    weekMosques = if (d.getString("week") == currentWeek) n("weekMosques") else 0,
+                    lastBadgeId = d.getString("lastBadge"),
+                    lastBadgeAt = d.getLong("lastBadgeAt") ?: 0L,
                 )
         }
     }
@@ -188,6 +195,10 @@ class SocialRepository(private val context: Context) {
             "achievements" to stats.achievements,
             "month" to stats.month,
             "monthMosques" to stats.monthMosques,
+            "week" to stats.week,
+            "weekMosques" to stats.weekMosques,
+            "lastBadge" to stats.lastBadgeId,
+            "lastBadgeAt" to stats.lastBadgeAt,
         )
         val key = me.uid + data.toString()
         if (prefs.getString(KEY_LAST_PUBLISHED, null) == key) return

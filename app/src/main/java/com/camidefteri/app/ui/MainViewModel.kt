@@ -40,11 +40,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     val social = container.social
     val cloud = container.cloud
+    val goals = container.goals
 
     /** Numbers for the share card and the friends leaderboard. */
     val stats: StateFlow<ProfileStats> =
         combine(repository.mosques, repository.checkIns, repository.achievements) { ms, cs, ach ->
-            ProfileStats.compute(ms, cs, ach.count { it.second != null })
+            val last = ach.mapNotNull { (p, at) -> at?.let { p.def.id to it } }.maxByOrNull { it.second }
+            ProfileStats.compute(ms, cs, ach.count { it.second != null }, lastBadge = last)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, ProfileStats.compute(emptyList(), emptyList(), 0))
 
     private val _goal = MutableStateFlow(Goal.parse(repository.goal))
@@ -78,6 +80,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         viewModelScope.launch {
             social.restore()
+            launch {
+                // Shared goals: send this user's mosques for running goals when they change.
+                if (social.signedIn) runCatching { goals.refresh() }
+                combine(repository.mosques, repository.checkIns) { ms, cs -> ms to cs }
+                    .debounce(5_000)
+                    .collect { (ms, cs) -> if (social.signedIn) runCatching { goals.publishMine(ms, cs) } }
+            }
+            if (social.signedIn && com.camidefteri.app.social.FriendWatchWorker.enabled(getApplication())) {
+                com.camidefteri.app.social.FriendWatchWorker.schedule(getApplication())
+            }
             // Keep the leaderboard current: upload the summary a few seconds after it changes.
             stats.debounce(3_000).collect { if (social.signedIn) social.publish(it) }
         }

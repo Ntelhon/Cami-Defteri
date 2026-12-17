@@ -219,4 +219,44 @@
     <string name="cloud_err_network">No connection. It will try again later.</string>
     <string name="cloud_err_other">Backup failed. Try again.</string>
     <string name="cloud_off_note">Turning it off keeps the copy in the cloud; deleting your account (Friends tab) removes it.</string>
+
+    <!-- Weekly ranking, notifications, shared goals -->
+    <string name="lb_sort_week">This week</string>
+    <string name="lb_notifications">Friend notifications</string>
+    <string name="lb_notifications_body">Tell me when a friend earns a badge, passes me, or we finish a shared goal (checked every few hours).</string>
+    <string name="notif_channel">Friend news</string>
+    <string name="notif_badge_title">%1$s earned a new badge</string>
+    <string name="notif_passed_title">%1$s passed you!</string>
+    <string name="notif_passed_body">%1$s is now at %2$d mosques. Your turn!</string>
+    <string name="notif_goal_title">Shared goal complete 🎉</string>
+    <string name="notif_goal_body">You finished \"%1$s\" together.</string>
+    <string name="sg_title">Shared goals</string>
+    <string name="sg_body">Set a goal with friends. Each mosque counts once, whoever visits it; only check-ins at the mosque count.</string>
+    <string name="sg_new">New goal</string>
+    <string name="sg_empty">No shared goals yet.</string>
+    <string name="sg_need_friends">Add a friend first to set a shared goal.</string>
+    <string name="sg_type_label">Goal</string>
+    <string name="sg_type_district">A district</string>
+    <string name="sg_type_famous">Famous 50</string>
+    <string name="sg_type_count">Number of mosques</string>
+    <string name="sg_type_district_title">District: %1$s</string>
+    <string name="sg_type_count_title">%1$d mosques together</string>
+    <string name="sg_district_label">District</string>
+    <string name="sg_count_label">How many mosques?</string>
+    <string name="sg_period_label">Time</string>
+    <string name="sg_period_7">7 days</string>
+    <string name="sg_period_month">To the end of the month</string>
+    <string name="sg_period_30">30 days</string>
+    <string name="sg_friends_label">With</string>
+    <string name="sg_privacy">Members of a goal can see which mosques the others visited for it (not where or when).</string>
+    <string name="sg_create">Create</string>
+    <string name="sg_created">Goal created</string>
+    <string name="sg_days_left">%1$d days left</string>
+    <string name="sg_last_day">Last day</string>
+    <string name="sg_ended">Time\'s up</string>
+    <string name="sg_done">🎉 Done</string>
+    <string name="sg_leave">Leave</string>
+    <string name="sg_delete">Delete</string>
+    <string name="sg_leave_confirm">Leave this goal?</string>
+    <string name="sg_delete_confirm">Delete this goal for everyone?</string>
 </resources>

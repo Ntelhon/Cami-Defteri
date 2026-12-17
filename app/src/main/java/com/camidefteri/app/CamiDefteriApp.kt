@@ -5,6 +5,7 @@ import com.camidefteri.app.data.LocationHelper
 import com.camidefteri.app.data.MosqueRepository
 import com.camidefteri.app.data.db.AppDatabase
 import com.camidefteri.app.social.CloudBackup
+import com.camidefteri.app.social.SharedGoalsRepository
 import com.camidefteri.app.social.SocialRepository
 import org.maplibre.android.MapLibre
 
@@ -17,6 +18,8 @@ class CamiDefteriApp : Application() {
         private set
     lateinit var cloud: CloudBackup
         private set
+    lateinit var goals: SharedGoalsRepository
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -25,5 +28,6 @@ class CamiDefteriApp : Application() {
         location = LocationHelper(this)
         social = SocialRepository(this)
         cloud = CloudBackup(this, social, repository)
+        goals = SharedGoalsRepository(this, social)
     }
 }

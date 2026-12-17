@@ -203,4 +203,44 @@
     <string name="cloud_err_network">Bağlantı yok. Daha sonra tekrar denenecek.</string>
     <string name="cloud_err_other">Yedekleme başarısız. Tekrar dene.</string>
     <string name="cloud_off_note">Kapatınca buluttaki kopya kalır; hesabı silmek (Arkadaşlar sekmesi) onu da siler.</string>
+
+    <!-- Weekly ranking, notifications, shared goals -->
+    <string name="lb_sort_week">Bu hafta</string>
+    <string name="lb_notifications">Arkadaş bildirimleri</string>
+    <string name="lb_notifications_body">Bir arkadaşım rozet kazanınca, beni geçince ya da ortak hedefi bitirince haber ver (birkaç saatte bir bakılır).</string>
+    <string name="notif_channel">Arkadaş haberleri</string>
+    <string name="notif_badge_title">%1$s yeni bir rozet kazandı</string>
+    <string name="notif_passed_title">%1$s seni geçti!</string>
+    <string name="notif_passed_body">%1$s artık %2$d camide. Sıra sende!</string>
+    <string name="notif_goal_title">Ortak hedef tamamlandı 🎉</string>
+    <string name="notif_goal_body">\"%1$s\" hedefini birlikte bitirdiniz.</string>
+    <string name="sg_title">Ortak hedefler</string>
+    <string name="sg_body">Arkadaşlarınla birlikte bir hedef koy. Her cami, kim giderse gitsin bir kez sayılır; sadece camide yapılan girişler geçerli.</string>
+    <string name="sg_new">Yeni hedef</string>
+    <string name="sg_empty">Henüz ortak hedef yok.</string>
+    <string name="sg_need_friends">Ortak hedef için önce bir arkadaş ekle.</string>
+    <string name="sg_type_label">Hedef</string>
+    <string name="sg_type_district">Bir ilçe</string>
+    <string name="sg_type_famous">Meşhur 50</string>
+    <string name="sg_type_count">Cami sayısı</string>
+    <string name="sg_type_district_title">İlçe: %1$s</string>
+    <string name="sg_type_count_title">Birlikte %1$d cami</string>
+    <string name="sg_district_label">İlçe</string>
+    <string name="sg_count_label">Kaç cami?</string>
+    <string name="sg_period_label">Süre</string>
+    <string name="sg_period_7">7 gün</string>
+    <string name="sg_period_month">Ay sonuna kadar</string>
+    <string name="sg_period_30">30 gün</string>
+    <string name="sg_friends_label">Kimlerle</string>
+    <string name="sg_privacy">Hedefin üyeleri, birbirlerinin bu hedef için hangi camilere gittiğini görebilir (nerede ya da ne zaman değil).</string>
+    <string name="sg_create">Oluştur</string>
+    <string name="sg_created">Hedef oluşturuldu</string>
+    <string name="sg_days_left">%1$d gün kaldı</string>
+    <string name="sg_last_day">Son gün</string>
+    <string name="sg_ended">Süre doldu</string>
+    <string name="sg_done">🎉 Tamamlandı</string>
+    <string name="sg_leave">Ayrıl</string>
+    <string name="sg_delete">Sil</string>
+    <string name="sg_leave_confirm">Bu hedeften ayrılmak istiyor musun?</string>
+    <string name="sg_delete_confirm">Bu hedef herkes için silinsin mi?</string>
 </resources>

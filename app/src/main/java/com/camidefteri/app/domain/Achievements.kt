@@ -56,6 +56,13 @@ object AchievementCatalog {
             json.decodeFromString<List<AchievementDef>>(it.readText())
         }
 
+    /** The badge's title in the app's language, outside Compose (notifications). */
+    fun title(context: Context, def: AchievementDef): String {
+        if (def.generated) return context.getString(com.camidefteri.app.R.string.achievement_district_title, def.district ?: "")
+        val tr = context.resources.configuration.locales[0].language == "tr"
+        return (if (tr) def.tr ?: def.en else def.en ?: def.tr)?.title ?: def.id
+    }
+
     /** Adds a "district complete" badge for every district that has no explicit 100% badge. */
     fun withGenerated(defs: List<AchievementDef>, districts: Collection<String>): List<AchievementDef> {
         val explicit = defs.filter { it.rule == RuleType.DISTRICT && it.pct == 100 }
