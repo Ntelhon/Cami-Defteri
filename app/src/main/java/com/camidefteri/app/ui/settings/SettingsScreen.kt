@@ -127,6 +127,8 @@ fun SettingsScreen(vm: MainViewModel) {
 
         BackupCard(vm)
 
+        CloudBackupCard(vm)
+
         SettingsCard(stringResource(R.string.settings_about)) {
             Text(stringResource(R.string.settings_about_body), style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(8.dp))
@@ -144,7 +146,7 @@ fun SettingsScreen(vm: MainViewModel) {
 }
 
 @Composable
-private fun SettingsCard(title: String, content: @Composable () -> Unit) {
+internal fun SettingsCard(title: String, content: @Composable () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)

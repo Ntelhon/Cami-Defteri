@@ -31,8 +31,11 @@ Arkadaş koduyla arkadaşlarını ekle; toplamda, bu ay, Meşhur 50'de ve ilçel
 📝 Notlar ve fotoğraflar
 Her camiye not ve fotoğraf ekle. Namaz vakitleri cihazda hesaplanır.
 
+☁️ Bulut yedek
+İstersen defterini Google hesabına yedekle; yeni telefonunda her şey geri gelsin.
+
 🔒 Gizlilik
-Ziyaretlerin, konumun, notların ve fotoğrafların telefonunda kalır. Sıralama için yalnızca takma adın ve sayıların paylaşılır. Reklam ve izleme yok.
+Konumun ve fotoğrafların telefonunda kalır. Sıralama için yalnızca takma adın ve sayıların paylaşılır; bulut yedeği yalnızca sen görebilirsin. Reklam ve izleme yok.
 
 Harita verisi © OpenStreetMap katkıda bulunanlar (ODbL). Harita: OpenFreeMap.
 
@@ -65,8 +68,11 @@ Add friends with a friend code and see who's ahead: in total, this month, in the
 📝 Notes and photos
 Add notes and photos to every mosque. Prayer times are calculated on the device.
 
+☁️ Cloud backup
+Optionally back up your notebook to your Google account, and get everything back on a new phone.
+
 🔒 Privacy
-Your visits, location, notes and photos stay on your phone. For the leaderboard only your nickname and numbers are shared. No ads, no tracking.
+Your location and photos stay on your phone. For the leaderboard only your nickname and numbers are shared; only you can see your cloud backup. No ads, no tracking.
 
 Map data © OpenStreetMap contributors (ODbL). Map: OpenFreeMap.
 
@@ -98,9 +104,10 @@ Toplanan veriler (hepsi: toplanıyor, paylaşılmıyor, işlem geçici değil, *
 | Kişisel bilgiler | E-posta adresi (Google girişi) | Hesap yönetimi |
 | Kişisel bilgiler | Kullanıcı kimlikleri | Uygulama işlevi, hesap yönetimi |
 | Uygulama etkinliği | Diğer kullanıcı içeriği / uygulama etkileşimleri (cami ve rozet sayıları, arkadaş listesi) | Uygulama işlevi |
+| Uygulama etkinliği | Diğer kullanıcı içeriği (bulut yedek açıksa: ziyaret geçmişi, notlar, rozetler) | Uygulama işlevi (yedekleme) |
 
-Toplanmayanlar: **konum** (yalnızca cihazda kullanılır, gönderilmez), fotoğraflar, notlar,
-ziyaret geçmişi, cihaz kimlikleri, kilitlenme ve analiz verisi.
+Toplanmayanlar: **konum** (yalnızca cihazda kullanılır, gönderilmez; yedekten de çıkarılır),
+fotoğraflar, cihaz kimlikleri, kilitlenme ve analiz verisi.
 
 ## İçerik derecelendirmesi anketi (IARC)
 

@@ -41,6 +41,7 @@ data class UiMessage(@param:StringRes val text: Int, val arg: String? = null)
 
 class FriendsViewModel(app: Application) : AndroidViewModel(app) {
     private val social = (app as CamiDefteriApp).social
+    private val cloud = (app as CamiDefteriApp).cloud
 
     val available: Boolean get() = social.available
     val profile: StateFlow<MyProfile?> = social.profile
@@ -97,6 +98,7 @@ class FriendsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun signOut() {
         social.signOut()
+        cloud.forget()
         _entries.value = emptyList()
     }
 
@@ -118,6 +120,7 @@ class FriendsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun deleteAccount(activity: Activity) = run {
         social.deleteAccount(activity)
+        cloud.forget()
         _entries.value = emptyList()
     }
 }

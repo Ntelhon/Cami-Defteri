@@ -254,8 +254,8 @@ class MosqueRepository(
     suspend fun deleteCheckIn(uid: String) = checkInDao.softDelete(uid, System.currentTimeMillis())
 
     suspend fun saveNote(mosqueId: String, text: String) {
-        if (text.isBlank()) noteDao.delete(mosqueId)
-        else noteDao.upsert(MosqueNoteEntity(mosqueId, text.trim(), System.currentTimeMillis()))
+        // An emptied note is kept (blank, with its time) so a cloud merge doesn't revive it.
+        noteDao.upsert(MosqueNoteEntity(mosqueId, text.trim(), System.currentTimeMillis()))
     }
 
     suspend fun addPhoto(mosqueId: String, source: Uri) {
@@ -268,16 +268,35 @@ class MosqueRepository(
         photos.delete(photo.fileName)
     }
 
-    suspend fun exportBackup(): String = BackupFile.json.encodeToString(
-        BackupFile.serializer(),
-        BackupFile(
+    suspend fun exportBackup(): String =
+        BackupFile.json.encodeToString(BackupFile.serializer(), buildBackup(forCloud = false))
+
+    /**
+     * The cloud copy: no positions (the check-in's GPS fix stays on the phone) and only the
+     * mosques the user's own data refers to (the rest ship with the app).
+     */
+    suspend fun cloudBackupJson(): String =
+        BackupFile.cloudJson.encodeToString(BackupFile.serializer(), buildBackup(forCloud = true))
+
+    private suspend fun buildBackup(forCloud: Boolean): BackupFile {
+        val checkIns = checkInDao.getAllIncludingDeleted()
+        val notes = noteDao.getAll()
+        val mosques = mosqueDao.getAll()
+        val used = checkIns.map { it.mosqueId }.toSet() + notes.map { it.mosqueId }
+        return BackupFile(
             exportedAt = System.currentTimeMillis(),
-            checkIns = checkInDao.getAllIncludingDeleted().map(BackupCheckIn::from),
-            notes = noteDao.getAll().map { BackupNote(it.mosqueId, it.text, it.updatedAt) },
+            checkIns = checkIns.map(BackupCheckIn::from).map {
+                if (forCloud) it.copy(lat = null, lon = null, accuracy = null) else it
+            },
+            notes = notes.map { BackupNote(it.mosqueId, it.text, it.updatedAt) },
             achievements = achievementDao.getAll().map { BackupAchievement(it.id, it.unlockedAt) },
-            mosques = mosqueDao.getAll().mapNotNull(BackupMosque::from),
-        ),
-    )
+            mosques = (if (forCloud) mosques.filter { it.id in used } else mosques).mapNotNull(BackupMosque::from),
+        )
+    }
+
+    /** Fires whenever the user's own data changes (check-ins, deletions, notes, badges). */
+    val userDataChanges: Flow<Unit> =
+        combine(checkInDao.observeAllIncludingDeleted(), noteDao.observeAll(), achievementDao.observeAll()) { _, _, _ -> }
 
     /** Merges a backup into the database; returns how many check-ins were new. */
     suspend fun importBackup(text: String): Int {
@@ -289,10 +308,16 @@ class MosqueRepository(
             applyMerge(MosqueMerger.merge(SeedLoader.load(context), backup.mosques.map { it.toOsm() }), deleteStale = false)
         }
         db.withTransaction {
-            val existing = checkInDao.getAllIncludingDeleted().map { it.uid }.toSet()
+            val existing = checkInDao.getAllIncludingDeleted().associateBy { it.uid }
             val fresh = backup.checkIns.filter { it.uid !in existing }.map { it.toEntity() }
             checkInDao.insertAllIgnoringExisting(fresh)
             added = fresh.count { it.deletedAt == null }
+            // A check-in deleted on another phone is deleted here too.
+            backup.checkIns.forEach { b ->
+                if (b.deletedAt != null && existing[b.uid]?.deletedAt == null && b.uid in existing) {
+                    checkInDao.softDelete(b.uid, b.deletedAt)
+                }
+            }
             val notes = noteDao.getAll().associateBy { it.mosqueId }
             backup.notes.filter { (notes[it.mosqueId]?.updatedAt ?: 0L) < it.updatedAt }
                 .forEach { noteDao.upsert(it.toEntity()) }

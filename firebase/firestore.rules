@@ -39,6 +39,16 @@ service cloud.firestore {
       }
     }
 
+    // Cloud backup of the user's notebook (gzip JSON). Only the owner can read or write it.
+    match /backups/{uid} {
+      allow get, delete: if isUser(uid);
+      allow list: if false;
+      allow create, update: if isUser(uid)
+        && request.resource.data.keys().hasOnly(['data', 'updatedAt', 'version'])
+        && request.resource.data.data is bytes
+        && request.resource.data.data.size() < 1000000;
+    }
+
     // Friend codes: anyone signed in can look one up; only its owner can claim or drop it.
     match /codes/{code} {
       allow get: if signedIn();

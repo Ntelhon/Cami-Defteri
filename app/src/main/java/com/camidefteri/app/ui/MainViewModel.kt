@@ -39,6 +39,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val syncState: StateFlow<SyncState> = repository.syncState
 
     val social = container.social
+    val cloud = container.cloud
 
     /** Numbers for the share card and the friends leaderboard. */
     val stats: StateFlow<ProfileStats> =
@@ -80,6 +81,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             // Keep the leaderboard current: upload the summary a few seconds after it changes.
             stats.debounce(3_000).collect { if (social.signedIn) social.publish(it) }
         }
+        viewModelScope.launch {
+            repository.ensureSeeded()
+            // Bring in changes made on another phone, then keep the cloud copy current.
+            if (cloud.enabled && social.signedIn) cloud.sync()
+            repository.userDataChanges.debounce(10_000).collect { cloud.uploadIfChanged() }
+        }
     }
 
     /** Gives the user a few seconds to answer the permission prompt, then asks for a fix. */
@@ -95,4 +102,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun sync() = FullSyncWorker.enqueue(getApplication(), force = true)
 
     fun dismissSyncMessage() = repository.dismissSyncMessage()
+
+    /** After signing in from somewhere other than the Friends tab. */
+    fun publishNow() = viewModelScope.launch { if (social.signedIn) social.publish(stats.value) }
 }

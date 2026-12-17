@@ -189,4 +189,18 @@
     <string name="lb_err_own">Bu senin kendi kodun.</string>
     <string name="lb_err_other">Bir şeyler ters gitti. Tekrar dene.</string>
     <string name="settings_privacy">Gizlilik politikası</string>
+
+    <!-- Cloud backup -->
+    <string name="cloud_title">Bulut yedek</string>
+    <string name="cloud_body">Girişlerinin, notlarının ve rozetlerinin bir kopyasını Google hesabında tutar; yeni telefonda geri gelir. Fotoğraflar ve girişlerin konumu bu telefonda kalır. Kopyayı yalnızca sen görebilirsin.</string>
+    <string name="cloud_switch">Google hesabıma yedekle</string>
+    <string name="cloud_last">Son yedek: %1$s</string>
+    <string name="cloud_never">Henüz yedeklenmedi</string>
+    <string name="cloud_working">Eşitleniyor…</string>
+    <string name="cloud_sync_now">Şimdi eşitle</string>
+    <string name="cloud_restored">Buluttan %1$d giriş geri yüklendi</string>
+    <string name="cloud_synced">Yedeklendi</string>
+    <string name="cloud_err_network">Bağlantı yok. Daha sonra tekrar denenecek.</string>
+    <string name="cloud_err_other">Yedekleme başarısız. Tekrar dene.</string>
+    <string name="cloud_off_note">Kapatınca buluttaki kopya kalır; hesabı silmek (Arkadaşlar sekmesi) onu da siler.</string>
 </resources>

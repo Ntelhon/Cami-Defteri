@@ -208,6 +208,7 @@ class SocialRepository(private val context: Context) {
             batch.delete(db.collection(USERS).document(f).collection(FRIENDS).document(me.uid))
         }
         batch.delete(db.collection(CODES).document(me.code))
+        batch.delete(db.collection(CloudBackup.COLLECTION).document(me.uid))
         batch.delete(db.collection(USERS).document(me.uid))
         batch.commit().await()
         try {

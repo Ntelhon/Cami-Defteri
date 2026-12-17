@@ -26,6 +26,9 @@ data class BackupFile(
     companion object {
         const val FORMAT = "cami-defteri-backup"
         val json = Json { ignoreUnknownKeys = true; prettyPrint = true; encodeDefaults = true }
+        /** Compact, for the cloud copy. */
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+        val cloudJson = Json { ignoreUnknownKeys = true; encodeDefaults = false; explicitNulls = false }
     }
 }
 

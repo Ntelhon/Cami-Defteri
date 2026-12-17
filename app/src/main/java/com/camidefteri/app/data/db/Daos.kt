@@ -43,6 +43,9 @@ interface CheckInDao {
     @Query("SELECT * FROM checkins")
     suspend fun getAllIncludingDeleted(): List<CheckInEntity>
 
+    @Query("SELECT * FROM checkins")
+    fun observeAllIncludingDeleted(): Flow<List<CheckInEntity>>
+
     @Query("SELECT DISTINCT mosqueId FROM checkins")
     suspend fun mosqueIdsWithCheckIns(): List<String>
 
@@ -79,6 +82,10 @@ interface NoteDao {
 
     @Query("SELECT * FROM mosque_notes")
     suspend fun getAll(): List<MosqueNoteEntity>
+
+    /** Every note, including emptied ones (kept so a cloud merge doesn't bring them back). */
+    @Query("SELECT * FROM mosque_notes")
+    fun observeAll(): Flow<List<MosqueNoteEntity>>
 
     @Upsert
     suspend fun upsert(note: MosqueNoteEntity)

@@ -205,4 +205,18 @@
     <string name="lb_err_own">That\'s your own code.</string>
     <string name="lb_err_other">Something went wrong. Try again.</string>
     <string name="settings_privacy">Privacy policy</string>
+
+    <!-- Cloud backup -->
+    <string name="cloud_title">Cloud backup</string>
+    <string name="cloud_body">Keeps a copy of your check-ins, notes and badges in your Google account, so they come back on a new phone. Photos and the positions of your check-ins stay on this phone. Only you can see the copy.</string>
+    <string name="cloud_switch">Back up to my Google account</string>
+    <string name="cloud_last">Last backup: %1$s</string>
+    <string name="cloud_never">Not backed up yet</string>
+    <string name="cloud_working">Syncing…</string>
+    <string name="cloud_sync_now">Sync now</string>
+    <string name="cloud_restored">%1$d check-ins restored from the cloud</string>
+    <string name="cloud_synced">Backed up</string>
+    <string name="cloud_err_network">No connection. It will try again later.</string>
+    <string name="cloud_err_other">Backup failed. Try again.</string>
+    <string name="cloud_off_note">Turning it off keeps the copy in the cloud; deleting your account (Friends tab) removes it.</string>
 </resources>
