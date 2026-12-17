@@ -29,6 +29,8 @@ Arkadaşlarınla karşılaştırmak için Google ile giriş yaparsan:
   ilçe sayısı, rozet sayısı, bu ayki cami sayısı). Bu özet Google Firebase Firestore'da saklanır
   ve yalnızca kodunu bilen, giriş yapmış kullanıcılar tarafından görülebilir.
 - **Arkadaş listen**: kimi arkadaş olarak eklediğin.
+- **Gruplar**: Bir gruba katılırsan grubun adı, kodu ve üye listesi saklanır; grubun üyeleri
+  takma adını ve yukarıdaki sayıları görür. Gruptan ayrılınca listeden çıkarsın.
 - **Ortak hedefler**: Bir ortak hedefe katılırsan, hedef süresince camide doğrulanmış girişlerin
   arasından hedefe uyan camilerin listesi (ne zaman ya da nerede olduğun değil) hedefin
   üyeleriyle paylaşılır. Hedeften ayrılınca bu liste silinir.
@@ -45,7 +47,7 @@ fotoğrafların yedeğe dahil değildir.** Kopyayı yalnızca sen, kendi hesabı
 diğer kullanıcılar ve arkadaşların göremez. Yedeği kapatmak kopyayı silmez; hesabı silmek siler.
 
 ### Hesabı ve verileri silme
-- Uygulamada **Arkadaşlar → Hesabı sil**: takma adın, arkadaş kodun, arkadaş listen, sayıların,
+- Uygulamada **Arkadaşlar → Hesabı sil**: takma adın, arkadaş kodun, arkadaş listen, grup üyeliklerin, sayıların,
   bulut yedeğin, ortak hedeflerdeki katkın ve Google girişin sunucudan hemen silinir. Telefondaki defterin olduğu gibi kalır.
 - Uygulamaya erişemiyorsan silme isteğini aşağıdaki iletişim yolundan gönderebilirsin; 30 gün
   içinde silinir.
@@ -87,6 +89,8 @@ If you sign in with Google to compare with friends:
   complete, badges, mosques this month). Stored in Google Firebase Firestore and visible only to
   signed-in users who know your code.
 - **Your friend list**: whom you added as a friend.
+- **Groups**: If you join a group, its name, code and member list are stored; the group's members
+  see your nickname and the numbers above. Leaving the group removes you from the list.
 - **Shared goals**: If you join a shared goal, the list of mosques that count for it (from your
   check-ins verified at the mosque during the goal; not when or where you were) is shared with the
   goal's members. Leaving the goal deletes it.
@@ -105,7 +109,7 @@ account does.
 
 ### Deleting your account and data
 - In the app, **Friends → Delete account** immediately deletes your nickname, friend code, friend
-  list, numbers, cloud backup, shared goal contributions and Google sign-in from the server. Your notebook on the phone stays.
+  list, group memberships, numbers, cloud backup, shared goal contributions and Google sign-in from the server. Your notebook on the phone stays.
 - If you can't use the app, send a deletion request through the contact below; it is handled
   within 30 days.
 - Uninstalling the app deletes all data on the phone.

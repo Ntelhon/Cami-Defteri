@@ -26,7 +26,7 @@ Süleymaniye'den Mihrimah Sultan'a, Rüstem Paşa'dan Ortaköy'e İstanbul'un en
 Mimar Sinan'ın camileri, bir ilçeyi tamamlamak, aynı gün iki yakada cami, beş vakti farklı camilerde kılmak, Cuma ve teravih rozetleri ve daha fazlası.
 
 👥 Arkadaşlarınla yarış
-Arkadaş koduyla arkadaşlarını ekle; toplamda, bu hafta, bu ay, Meşhur 50'de ve ilçelerde kim önde, gör. Bir arkadaşın rozet kazanınca ya da seni geçince haberin olsun. "Bu ay Fatih'i birlikte bitirelim" gibi ortak hedefler koyun. Sadece camide yapılan girişler sayılır. Şık paylaşım kartıyla defterini WhatsApp ve Instagram'da paylaş.
+Arkadaş koduyla arkadaşlarını ekle ya da tek bir grup koduyla bütün ekibi bir araya topla; toplamda, bu hafta, bu ay, Meşhur 50'de ve ilçelerde kim önde, gör. Bir arkadaşın rozet kazanınca ya da seni geçince haberin olsun. "Bu ay Fatih'i birlikte bitirelim" gibi ortak hedefler koyun. Sadece camide yapılan girişler sayılır. Şık paylaşım kartıyla defterini WhatsApp ve Instagram'da paylaş.
 
 📝 Notlar ve fotoğraflar
 Her camiye not ve fotoğraf ekle. Namaz vakitleri cihazda hesaplanır.
@@ -63,7 +63,7 @@ Istanbul's 50 best-known mosques, from Süleymaniye to Mihrimah Sultan, Rüstem 
 Mimar Sinan's mosques, completing a district, both sides of the Bosphorus in one day, the five daily prayers at different mosques, Friday and Ramadan badges, and more.
 
 👥 Compete with friends
-Add friends with a friend code and see who's ahead: in total, this week, this month, in the Famous 50 and in districts. Get notified when a friend earns a badge or passes you. Set shared goals like "let's finish Fatih this month". Only check-ins made at the mosque count. Share your notebook on WhatsApp and Instagram with a stylish share card.
+Add friends with a friend code, or bring the whole group together with a single group code, and see who's ahead: in total, this week, this month, in the Famous 50 and in districts. Get notified when a friend earns a badge or passes you. Set shared goals like "let's finish Fatih this month". Only check-ins made at the mosque count. Share your notebook on WhatsApp and Instagram with a stylish share card.
 
 📝 Notes and photos
 Add notes and photos to every mosque. Prayer times are calculated on the device.

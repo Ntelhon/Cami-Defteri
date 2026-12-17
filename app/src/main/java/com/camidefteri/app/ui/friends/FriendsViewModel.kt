@@ -76,6 +76,64 @@ class FriendsViewModel(app: Application) : AndroidViewModel(app) {
     private val cloud = (app as CamiDefteriApp).cloud
     private val goals = (app as CamiDefteriApp).goals
     private val repo = (app as CamiDefteriApp).repository
+    private val groupsRepo = (app as CamiDefteriApp).groups
+
+    val groups: StateFlow<List<com.camidefteri.app.social.GroupInfo>> = groupsRepo.groups
+
+    /** null: friends; otherwise the id of the group shown in the leaderboard. */
+    private val _scope = MutableStateFlow<String?>(null)
+    val scope: StateFlow<String?> = _scope.asStateFlow()
+
+    /** Names of everyone seen so far (friends and group members), for goal cards. */
+    private val names = mutableMapOf<String, String>()
+
+    fun selectScope(groupId: String?) {
+        _scope.value = groupId
+        refresh()
+    }
+
+    private fun month() = YearMonth.now(PrayerTimesHelper.ZONE).toString()
+    private fun week() = ProfileStats.isoWeek(java.time.Instant.now())
+
+    /** Loads the rows for the friends list or the selected group. */
+    private suspend fun loadEntries() {
+        runCatching { groupsRepo.refresh() }
+        val group = _scope.value?.let { id -> groupsRepo.groups.value.firstOrNull { it.id == id } }
+        if (_scope.value != null && group == null) _scope.value = null
+        val list = if (group != null) social.profiles(group.members, month(), week())
+        else social.leaderboard(month(), week())
+        list.forEach { names[it.uid] = it.name }
+        _entries.value = list
+    }
+
+    /** One box for both kinds of code: 6 letters is a friend, "G" + 6 is a group. */
+    fun addCode(raw: String) = run {
+        val code = com.camidefteri.app.social.SocialRepository.normalizeCode(raw)
+        if (com.camidefteri.app.social.GroupsRepository.isGroupCode(code)) {
+            val g = groupsRepo.join(code)
+            _message.value = UiMessage(R.string.grp_joined, g.name)
+            _scope.value = g.id
+        } else {
+            val name = social.addFriend(code)
+            _message.value = UiMessage(R.string.lb_added, name)
+            _scope.value = null
+        }
+        loadEntries()
+        runCatching { loadGoals() }
+    }
+
+    fun createGroup(name: String) = run {
+        val g = groupsRepo.create(name)
+        _message.value = UiMessage(R.string.grp_created)
+        _scope.value = g.id
+        loadEntries()
+    }
+
+    fun leaveGroup(group: com.camidefteri.app.social.GroupInfo) = run {
+        if (group.createdBy == social.profile.value?.uid) groupsRepo.delete(group) else groupsRepo.leave(group)
+        _scope.value = null
+        loadEntries()
+    }
 
     private val _goalViews = MutableStateFlow<List<GoalView>>(emptyList())
     val goalViews: StateFlow<List<GoalView>> = _goalViews.asStateFlow()
@@ -118,6 +176,7 @@ class FriendsViewModel(app: Application) : AndroidViewModel(app) {
                     SocialException.Reason.CODE_NOT_FOUND -> UiMessage(R.string.lb_err_code)
                     SocialException.Reason.OWN_CODE -> UiMessage(R.string.lb_err_own)
                     SocialException.Reason.NOT_CONFIGURED -> UiMessage(R.string.lb_not_configured)
+                    SocialException.Reason.GROUP_FULL -> UiMessage(R.string.grp_err_full)
                     SocialException.Reason.OTHER -> UiMessage(R.string.lb_err_other)
                 }
             } catch (e: Exception) {
@@ -130,7 +189,7 @@ class FriendsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun refresh() = run {
         if (social.profile.value != null) {
-            _entries.value = social.leaderboard(YearMonth.now(PrayerTimesHelper.ZONE).toString(), ProfileStats.isoWeek(java.time.Instant.now()))
+            loadEntries()
             // Goals are extra: if they fail (e.g. old Firestore rules), the leaderboard still shows.
             runCatching { loadGoals() }
         }
@@ -142,7 +201,6 @@ class FriendsViewModel(app: Application) : AndroidViewModel(app) {
         // Send my part first, so my own row is current.
         goals.refresh()
         goals.publishMine(mosques, repo.checkIns.first())
-        val names = _entries.value.associate { it.uid to it.name }
         _goalViews.value = goals.goals.value.map { g ->
             val contributions = goals.contributions(g)
             GoalView(
@@ -175,7 +233,7 @@ class FriendsViewModel(app: Application) : AndroidViewModel(app) {
     fun signIn(activity: Activity, stats: ProfileStats) = run {
         social.signIn(activity)
         social.publish(stats)
-        _entries.value = social.leaderboard(YearMonth.now(PrayerTimesHelper.ZONE).toString(), ProfileStats.isoWeek(java.time.Instant.now()))
+        loadEntries()
         runCatching { loadGoals() }
     }
 
@@ -183,6 +241,8 @@ class FriendsViewModel(app: Application) : AndroidViewModel(app) {
         social.signOut()
         cloud.forget()
         goals.forget()
+        groupsRepo.forget()
+        _scope.value = null
         FriendWatchWorker.reset(getApplication())
         _notifications.value = false
         _goalViews.value = emptyList()
@@ -194,11 +254,7 @@ class FriendsViewModel(app: Application) : AndroidViewModel(app) {
         _entries.value = _entries.value.map { if (it.isMe) it.copy(name = name.trim().take(24)) else it }
     }
 
-    fun addFriend(code: String) = run {
-        val name = social.addFriend(code)
-        _message.value = UiMessage(R.string.lb_added, name)
-        _entries.value = social.leaderboard(YearMonth.now(PrayerTimesHelper.ZONE).toString(), ProfileStats.isoWeek(java.time.Instant.now()))
-    }
+    fun addFriend(code: String) = addCode(code)
 
     fun removeFriend(uid: String) = run {
         social.removeFriend(uid)
@@ -207,6 +263,7 @@ class FriendsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun deleteAccount(activity: Activity) = run {
         runCatching { goals.leaveAll() }
+        groupsRepo.leaveAll()
         social.deleteAccount(activity)
         cloud.forget()
         FriendWatchWorker.reset(getApplication())

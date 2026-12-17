@@ -22,8 +22,8 @@ android {
         applicationId = "com.camidefteri.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 12
-        versionName = "1.2.0"
+        versionCode = 13
+        versionName = "1.3.0"
     }
 
     // A fixed debug key, so every build (from any machine) installs over the previous one

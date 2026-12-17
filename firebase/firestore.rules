@@ -89,6 +89,49 @@ service cloud.firestore {
       }
     }
 
+    // Groups: everyone who joins with the code sees everyone else in the group.
+    match /groups/{groupId} {
+      function membersOnly() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members']);
+      }
+      function before() { return resource.data.members.toSet(); }
+      function after() { return request.resource.data.members.toSet(); }
+      function meSet() { return [request.auth.uid].toSet(); }
+
+      // Reading one group needs its id, which only its code reveals.
+      allow get: if signedIn();
+      allow list: if signedIn() && request.auth.uid in resource.data.members;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['name', 'code', 'createdBy', 'members', 'createdAt'])
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.members == [request.auth.uid]
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 30
+        && request.resource.data.code.matches('^G[A-Z2-9]{6}$');
+      allow update: if signedIn() && membersOnly() && request.resource.data.members.size() <= 50 && (
+          // join: add only yourself
+          (!(request.auth.uid in resource.data.members) && after() == before().union(meSet()))
+          // leave: remove only yourself
+          || (request.auth.uid in resource.data.members && after() == before().difference(meSet()))
+          // the creator may remove others
+          || (request.auth.uid == resource.data.createdBy && after().hasOnly(before())));
+      allow delete: if signedIn()
+        && (request.auth.uid == resource.data.createdBy || resource.data.members == [request.auth.uid]);
+    }
+
+    match /groupCodes/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && code.matches('^G[A-Z2-9]{6}$')
+        && request.resource.data.keys().hasOnly(['groupId'])
+        && getAfter(/databases/$(database)/documents/groups/$(request.resource.data.groupId)).data.createdBy == request.auth.uid
+        && getAfter(/databases/$(database)/documents/groups/$(request.resource.data.groupId)).data.code == code;
+      allow delete: if signedIn() && (
+          get(/databases/$(database)/documents/groups/$(resource.data.groupId)).data.createdBy == request.auth.uid
+          || get(/databases/$(database)/documents/groups/$(resource.data.groupId)).data.members == [request.auth.uid]);
+    }
+
     // Friend codes: anyone signed in can look one up; only its owner can claim or drop it.
     match /codes/{code} {
       allow get: if signedIn();

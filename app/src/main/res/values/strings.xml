@@ -180,7 +180,7 @@
     <string name="lb_invite">Invite</string>
     <string name="lb_invite_text">Let\'s compare mosque visits on Cami Defteri! My friend code: %1$s</string>
     <string name="lb_copied">Code copied</string>
-    <string name="lb_add_hint">Friend\'s code</string>
+    <string name="lb_add_hint">Friend or group code</string>
     <string name="lb_add">Add</string>
     <string name="lb_added">%1$s added</string>
     <string name="lb_sort_total">Total</string>
@@ -259,4 +259,20 @@
     <string name="sg_delete">Delete</string>
     <string name="sg_leave_confirm">Leave this goal?</string>
     <string name="sg_delete_confirm">Delete this goal for everyone?</string>
+    <string name="grp_title">Groups</string>
+    <string name="grp_body">Everyone who joins with a group code sees each other — no need to add friends one by one.</string>
+    <string name="grp_create">New group</string>
+    <string name="grp_create_ok">Create</string>
+    <string name="grp_name">Group name</string>
+    <string name="grp_members">%1$d / %2$d members</string>
+    <string name="grp_invite_text">Join my group \"%1$s\" on Cami Defteri and let\'s compare mosque visits! Group code: %2$s</string>
+    <string name="grp_leave">Leave group</string>
+    <string name="grp_delete">Delete group</string>
+    <string name="grp_leave_confirm">Leave \"%1$s\"? You can join again with its code.</string>
+    <string name="grp_delete_confirm">Delete \"%1$s\" for everyone? Its code will stop working.</string>
+    <string name="grp_created">Group created. Share its code.</string>
+    <string name="grp_joined">You joined %1$s</string>
+    <string name="grp_err_full">This group is full.</string>
+    <string name="grp_scope_friends">Friends</string>
+    <string name="grp_empty">Nobody else in this group yet. Share its code.</string>
 </resources>

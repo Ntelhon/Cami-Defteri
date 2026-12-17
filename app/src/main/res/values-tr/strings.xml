@@ -164,7 +164,7 @@
     <string name="lb_invite">Davet et</string>
     <string name="lb_invite_text">Cami Defteri\'nde cami ziyaretlerimizi karşılaştıralım! Arkadaş kodum: %1$s</string>
     <string name="lb_copied">Kod kopyalandı</string>
-    <string name="lb_add_hint">Arkadaşının kodu</string>
+    <string name="lb_add_hint">Arkadaş ya da grup kodu</string>
     <string name="lb_add">Ekle</string>
     <string name="lb_added">%1$s eklendi</string>
     <string name="lb_sort_total">Toplam</string>
@@ -243,4 +243,20 @@
     <string name="sg_delete">Sil</string>
     <string name="sg_leave_confirm">Bu hedeften ayrılmak istiyor musun?</string>
     <string name="sg_delete_confirm">Bu hedef herkes için silinsin mi?</string>
+    <string name="grp_title">Gruplar</string>
+    <string name="grp_body">Grup koduyla katılan herkes birbirini görür; arkadaşları tek tek eklemeye gerek yok.</string>
+    <string name="grp_create">Yeni grup</string>
+    <string name="grp_create_ok">Kur</string>
+    <string name="grp_name">Grup adı</string>
+    <string name="grp_members">%1$d / %2$d üye</string>
+    <string name="grp_invite_text">Cami Defteri\'nde \"%1$s\" grubuma katıl, cami ziyaretlerimizi karşılaştıralım! Grup kodu: %2$s</string>
+    <string name="grp_leave">Gruptan ayrıl</string>
+    <string name="grp_delete">Grubu sil</string>
+    <string name="grp_leave_confirm">\"%1$s\" grubundan ayrılınsın mı? Kodla tekrar katılabilirsin.</string>
+    <string name="grp_delete_confirm">\"%1$s\" herkes için silinsin mi? Kodu artık çalışmaz.</string>
+    <string name="grp_created">Grup kuruldu. Kodunu paylaş.</string>
+    <string name="grp_joined">%1$s grubuna katıldın</string>
+    <string name="grp_err_full">Bu grup dolu.</string>
+    <string name="grp_scope_friends">Arkadaşlar</string>
+    <string name="grp_empty">Bu grupta henüz başka kimse yok. Kodunu paylaş.</string>
 </resources>

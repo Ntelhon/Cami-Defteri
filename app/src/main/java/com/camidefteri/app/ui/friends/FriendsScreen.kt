@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.camidefteri.app.R
 import com.camidefteri.app.social.FriendEntry
+import com.camidefteri.app.social.GroupsRepository
 import com.camidefteri.app.social.SocialRepository
 import com.camidefteri.app.ui.MainViewModel
 import com.camidefteri.app.ui.share.ShareCard
@@ -83,6 +84,8 @@ fun FriendsScreen(main: MainViewModel, vm: FriendsViewModel = viewModel()) {
     val goalViews by vm.goalViews.collectAsState()
     val notifications by vm.notifications.collectAsState()
     val mosques by main.mosques.collectAsState()
+    val groups by vm.groups.collectAsState()
+    val scope by vm.scope.collectAsState()
     var newGoal by remember { mutableStateOf(false) }
 
     LaunchedEffect(message) {
@@ -125,7 +128,7 @@ fun FriendsScreen(main: MainViewModel, vm: FriendsViewModel = viewModel()) {
                         else -> {
                             MyCode(profile!!.code)
                             Spacer(Modifier.height(12.dp))
-                            AddFriend(onAdd = vm::addFriend, enabled = !loading)
+                            AddFriend(onAdd = vm::addCode, enabled = !loading)
                             Spacer(Modifier.height(8.dp))
                             Text(stringResource(R.string.lb_rule), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -135,6 +138,10 @@ fun FriendsScreen(main: MainViewModel, vm: FriendsViewModel = viewModel()) {
         }
         if (profile != null) {
             item {
+                GroupsCard(groups, profile!!.uid, enabled = !loading, onCreate = vm::createGroup, onLeave = vm::leaveGroup)
+            }
+            item { ScopeChips(groups, scope, vm::selectScope) }
+            item {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     LeaderboardSort.entries.forEach { s ->
                         FilterChip(selected = s == sort, onClick = { vm.setSort(s) }, label = { Text(stringResource(s.label)) })
@@ -142,10 +149,14 @@ fun FriendsScreen(main: MainViewModel, vm: FriendsViewModel = viewModel()) {
                 }
             }
             if (sorted.size <= 1 && !loading) {
-                item { Text(stringResource(R.string.lb_empty), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                item { Text(stringResource(if (scope == null) R.string.lb_empty else R.string.grp_empty), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
             items(sorted, key = { it.uid }) { e ->
-                LeaderboardRow(rank = sorted.indexOf(e) + 1, entry = e, value = sort.value(e), onRemove = { vm.removeFriend(e.uid) })
+                LeaderboardRow(
+                    rank = sorted.indexOf(e) + 1, entry = e, value = sort.value(e),
+                    // In a group, people leave by themselves: only friends can be removed.
+                    onRemove = if (scope == null) ({ vm.removeFriend(e.uid) }) else null,
+                )
             }
             item { NotificationToggle(notifications, vm::setNotifications) }
             val friends = entries.filter { !it.isMe }
@@ -231,7 +242,7 @@ private fun AddFriend(onAdd: (String) -> Unit, enabled: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
             value = code,
-            onValueChange = { code = it.take(12) },
+            onValueChange = { code = it.take(14) },
             label = { Text(stringResource(R.string.lb_add_hint)) },
             singleLine = true,
             modifier = Modifier.weight(1f),
@@ -239,21 +250,21 @@ private fun AddFriend(onAdd: (String) -> Unit, enabled: Boolean) {
         Spacer(Modifier.width(8.dp))
         Button(
             onClick = { onAdd(clean); code = "" },
-            enabled = enabled && clean.length == SocialRepository.CODE_LENGTH,
+            enabled = enabled && (clean.length == SocialRepository.CODE_LENGTH || GroupsRepository.isGroupCode(clean)),
         ) { Text(stringResource(R.string.lb_add)) }
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun LeaderboardRow(rank: Int, entry: FriendEntry, value: Int, onRemove: () -> Unit) {
+private fun LeaderboardRow(rank: Int, entry: FriendEntry, value: Int, onRemove: (() -> Unit)?) {
     var confirm by remember { mutableStateOf(false) }
     val medal = when (rank) { 1 -> "🥇"; 2 -> "🥈"; 3 -> "🥉"; else -> null }
     val bg = if (entry.isMe) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer
     Row(
         Modifier.fillMaxWidth()
             .background(bg, RoundedCornerShape(12.dp))
-            .combinedClickable(onClick = {}, onLongClick = { if (!entry.isMe) confirm = true })
+            .combinedClickable(onClick = {}, onLongClick = { if (!entry.isMe && onRemove != null) confirm = true })
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -274,7 +285,7 @@ private fun LeaderboardRow(rank: Int, entry: FriendEntry, value: Int, onRemove: 
         AlertDialog(
             onDismissRequest = { confirm = false },
             text = { Text(stringResource(R.string.lb_remove_friend, entry.name)) },
-            confirmButton = { TextButton(onClick = { confirm = false; onRemove() }) { Text(stringResource(R.string.lb_remove)) } },
+            confirmButton = { TextButton(onClick = { confirm = false; onRemove?.invoke() }) { Text(stringResource(R.string.lb_remove)) } },
             dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.lb_cancel)) } },
         )
     }

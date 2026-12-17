@@ -45,7 +45,9 @@ class FriendWatchWorker(context: Context, params: WorkerParameters) : CoroutineW
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         return try {
             val now = Instant.now()
-            val entries = social.leaderboard(YearMonth.now(PrayerTimesHelper.ZONE).toString(), ProfileStats.isoWeek(now))
+            // Friends and everyone in my groups, each once.
+            val groupMembers = runCatching { app.groups.refresh() }.getOrDefault(emptyList()).flatMap { it.members }
+            val entries = social.profiles(social.friendIds() + groupMembers, YearMonth.now(PrayerTimesHelper.ZONE).toString(), ProfileStats.isoWeek(now))
             val events = FriendEvents.diff(FriendEvents.decode(prefs.getString(KEY_SNAPSHOT, null)), entries)
             prefs.edit().putString(KEY_SNAPSHOT, FriendEvents.encode(FriendEvents.snapshot(entries))).apply()
             events.forEach { notify(app, it) }

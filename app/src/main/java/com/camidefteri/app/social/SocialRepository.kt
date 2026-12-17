@@ -43,7 +43,7 @@ data class FriendEntry(
 data class MyProfile(val uid: String, val name: String, val code: String)
 
 class SocialException(val reason: Reason, cause: Throwable? = null) : Exception(reason.name, cause) {
-    enum class Reason { NOT_CONFIGURED, CANCELLED, CODE_NOT_FOUND, OWN_CODE, NETWORK, OTHER }
+    enum class Reason { NOT_CONFIGURED, CANCELLED, CODE_NOT_FOUND, OWN_CODE, GROUP_FULL, NETWORK, OTHER }
 }
 
 /**
@@ -160,11 +160,20 @@ class SocialRepository(private val context: Context) {
     }
 
     /** The user and their friends, with their latest numbers. */
-    suspend fun leaderboard(currentMonth: String, currentWeek: String): List<FriendEntry> = wrap {
+    /** The user and their friends, with their latest numbers. */
+    suspend fun leaderboard(currentMonth: String, currentWeek: String): List<FriendEntry> =
+        profiles(friendIds(), currentMonth, currentWeek)
+
+    suspend fun friendIds(): List<String> = wrap {
         val me = _profile.value ?: return@wrap emptyList()
-        val friendIds = db.collection(USERS).document(me.uid).collection(FRIENDS).get().await().documents.map { it.id }
-        val ids = (friendIds + me.uid).distinct()
-        // One get per friend: the rules forbid listing users, so nobody can scrape them.
+        db.collection(USERS).document(me.uid).collection(FRIENDS).get().await().documents.map { it.id }
+    }
+
+    /** Leaderboard rows for these people (and always the user). */
+    suspend fun profiles(uids: Collection<String>, currentMonth: String, currentWeek: String): List<FriendEntry> = wrap {
+        val me = _profile.value ?: return@wrap emptyList()
+        val ids = (uids + me.uid).distinct()
+        // One get per person: the rules forbid listing users, so nobody can scrape them.
         coroutineScope {
             ids.map { id -> async { db.collection(USERS).document(id).get().await() } }.awaitAll()
         }.filter { it.exists() }.map { d ->
@@ -234,7 +243,7 @@ class SocialRepository(private val context: Context) {
 
     private val prefs = context.getSharedPreferences("cami_defteri_social", Context.MODE_PRIVATE)
 
-    private inline fun <T> wrap(block: () -> T): T = try {
+    internal inline fun <T> wrap(block: () -> T): T = try {
         block()
     } catch (e: SocialException) {
         throw e
